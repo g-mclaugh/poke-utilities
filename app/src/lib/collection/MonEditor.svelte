@@ -6,6 +6,7 @@
   import { collection, removeMon, shinyDefault, trainerName } from '#lib/collection/store';
   import Dialog from '#lib/components/Dialog.svelte';
   import { toast } from '#lib/toast';
+  import BallSelect from '#lib/collection/BallSelect.svelte';
   import { GAMES, METHODS, BALLS, HOME, LOCATION_GROUPS, OTHER_LOCATIONS, type Mon } from '#lib/collection/types';
   import { genderRule } from '#lib/collection/io';
   import { MARK_GROUPS, RIBBON_GROUPS } from '#lib/collection/awards';
@@ -70,7 +71,7 @@
             </select>
           </label>
           <label class="fld">How you found it<select bind:value={mon.method}><option value="">—</option>{#each METHODS as g}<option>{g}</option>{/each}</select></label>
-          <label class="fld">Ball<select bind:value={mon.ball}><option value="">—</option>{#each BALLS as b}<option>{b}</option>{/each}{#if mon.ball && !BALLS.includes(mon.ball)}<option>{mon.ball}</option>{/if}</select></label>
+          <div class="fld">Ball<BallSelect bind:value={mon.ball} options={BALLS} /></div>
         </div>
         <label class="fld">Tag <small>(optional, shown in the corner of its dex slot)</small><input type="text" bind:value={mon.tag} placeholder="e.g. SV box, trade" maxlength="12" /></label>
         <label class="ck"><input type="checkbox" bind:checked={mon.event} /> Event / Not-OT (a distribution, gift or trade, not caught by you)</label>

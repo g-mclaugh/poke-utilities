@@ -9,14 +9,21 @@ const W = 1400, PAD = 40, SRC = 96;
 
 export interface ShareInfo { title: string; subtitle: string; list: Entry[] }
 
-/** A Poké Ball, drawn in code so the picture needs no extra file. */
-function ball(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+/** The ball shown by the title: it changes with progress. Drawn in code so the picture needs no extra file. */
+export const ballFor = (pct: number) => (pct >= 100 ? 'Master Ball' : pct > 75 ? 'Premier Ball' : pct > 50 ? 'Ultra Ball' : pct > 25 ? 'Great Ball' : 'Poké Ball');
+function ball(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, kind: string) {
+  const ink = '#1b1f33', th = { 'Poké Ball': ['#ee3b3b', '#f4f6ff'], 'Great Ball': ['#3b7ee6', '#f4f6ff'], 'Ultra Ball': ['#2a2d3a', '#f4f6ff'], 'Premier Ball': ['#f4f6ff', '#f4f6ff'], 'Master Ball': ['#8a4fd0', '#f4f6ff'] }[kind] ?? ['#ee3b3b', '#f4f6ff'];
   g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
-  g.fillStyle = '#ee3b3b'; g.fillRect(cx - r, cy - r, r * 2, r);
-  g.fillStyle = '#f4f6ff'; g.fillRect(cx - r, cy, r * 2, r);
-  g.fillStyle = '#1b1f33'; g.fillRect(cx - r, cy - r * 0.1, r * 2, r * 0.2);
+  g.fillStyle = th[0]; g.fillRect(cx - r, cy - r, r * 2, r);
+  g.fillStyle = th[1]; g.fillRect(cx - r, cy, r * 2, r);
+  g.fillStyle = kind === 'Premier Ball' ? '#d83a3a' : ink; g.fillRect(cx - r, cy - r * 0.1, r * 2, r * 0.2);
+  g.lineWidth = r * 0.1;
+  if (kind === 'Great Ball') { g.fillStyle = '#ee3b3b'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * r * 0.62, cy - r * 0.42, r * 0.2, r * 0.38, s * -0.5, 0, 7); g.fill(); } }
+  if (kind === 'Ultra Ball') { g.fillStyle = '#f6c453'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * r * 0.55, cy - r * 0.55, r * 0.16, r * 0.4, s * -0.3, 0, 7); g.fill(); } }
+  if (kind === 'Master Ball') { g.fillStyle = '#ec7fc5'; for (const s of [-1, 1]) { g.beginPath(); g.arc(cx + s * r * 0.55, cy - r * 0.5, r * 0.2, 0, 7); g.fill(); } }
+  if (kind === 'Premier Ball') { g.fillStyle = '#d83a3a'; g.fillRect(cx - r, cy - r * 0.48, r * 2, r * 0.14); }
   g.restore();
-  g.strokeStyle = '#1b1f33'; g.lineWidth = r * 0.12; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = ink; g.lineWidth = r * 0.12; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
   g.fillStyle = '#f4f6ff'; g.beginPath(); g.arc(cx, cy, r * 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
 }
 
@@ -52,7 +59,7 @@ export async function renderShare(dex: Dex, trainer = ''): Promise<HTMLCanvasEle
 
   // header
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  ball(g, PAD + 34, 74, 34);
+  ball(g, PAD + 34, 74, 34, ballFor(c.total ? (c.caught / c.total) * 100 : 0));
   const tx = PAD + 88;
   g.fillStyle = C.txt; g.font = `800 40px ${FONT}`; g.fillText((dex.kind === 'shiny' ? '✨ ' : '') + title, tx, 70);
   g.fillStyle = C.mut; g.font = `500 22px ${FONT}`; g.fillText(subtitle, tx, 104);
