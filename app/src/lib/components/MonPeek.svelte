@@ -31,6 +31,8 @@
   const uid = `peek-${Math.random().toString(36).slice(2, 8)}`;
   $effect(() => { if (open) loadForms(loadJSON).then((f) => (forms = f)); });
 
+  /** Move the card to <body>: inside a tile that has a hover transform, `position: fixed` is measured from the tile, not the window, and the card lands in the wrong place. */
+  const toBody = (n: HTMLElement) => { document.body.appendChild(n); return { destroy: () => n.remove() }; };
   function place() {
     if (!btn) return;
     const r = btn.getBoundingClientRect();
@@ -54,7 +56,7 @@
 
 
 {#if open}
-  <div bind:this={card} id={uid} class="card2" role="dialog" tabindex="-1" aria-label="{nm} details"
+  <div use:toBody bind:this={card} id={uid} class="card2" role="dialog" tabindex="-1" aria-label="{nm} details"
     style="left:{x}px;{up ? `bottom:${y}px` : `top:${y}px`}" onmouseenter={show} onmouseleave={hide}>
     <div class="hd"><span class="dex">#{String(mon.d).padStart(3, '0')}</span> <b>{nm}</b>{#if owned} <span class="ownmk" title="You have this shiny">✓ yours</span>{/if}</div>
     {#if extra}
