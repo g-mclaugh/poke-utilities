@@ -1,6 +1,8 @@
 /** The site's tools, grouped the way the top menu and the home page show them. */
 export type NavLink = { path: string; label: string; game?: string; note: string };
 export type NavGroup = { id: string; name: string; links: NavLink[] };
+/** accent colour per group, used by the home page tiles */
+export const GROUP_COLOR: Record<string, string> = { mine: '#ff5fa2', any: '#38bdf8', sv: '#a78bfa', other: '#2dd4bf' };
 
 export const NAV: NavGroup[] = [
   { id: 'mine', name: 'Collection', links: [
