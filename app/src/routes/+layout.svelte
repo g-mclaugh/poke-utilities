@@ -16,7 +16,10 @@
   let barH = $state(52);
   $effect(() => { document.documentElement.style.setProperty('--topbar-h', `${barH}px`); });
   /** desktop: these stay visible as plain links, the rest of each group sits behind its dropdown */
-  const PINNED = ['/collection', '/dex', '/hunts'];
+  const PINNED = ['/collection', '/dex', '/hunts', '/locator'];
+  const PIN_LABEL: Record<string, string> = { '/collection': 'Collection', '/dex': 'Dex', '/hunts': 'Tracker', '/locator': 'Locator' };
+  /** the Games dropdown: everything that is not a pinned link or a data page */
+  const GAMES = NAV.map((g) => ({ ...g, links: g.links.filter((l) => !PINNED.includes(l.path) && l.path !== '/backup') })).filter((g) => g.links.length);
   /** which desktop dropdown is open */
   let drop = $state<string | null>(null);
   /** on a phone the links sit behind a Menu button so the sticky bar stays one line tall */
@@ -33,10 +36,23 @@
     <span class="sp mob"></span>
     <button type="button" class="chip menubtn" aria-expanded={menu} aria-controls="mainmenu" onclick={() => (menu = !menu)}>{menu ? '✕ Close' : '☰ Menu'}</button>
     <div class="menu" id="mainmenu" class:open={menu}>
-      <nav class="pins">{#each PINNED as p}{@const l = NAV[0].links.find((x) => x.path === p)}{#if l}<a href={resolve(p as '/dex', {})} class:on={on(p)}>{l.label}</a>{/if}{/each}</nav>
+      <nav class="pins">{#each PINNED as p}<a href={resolve(p as '/dex', {})} class:on={on(p)}>{PIN_LABEL[p]}</a>{/each}
+        <div class="grp games">
+          <button type="button" class="grpbtn" class:on={GAMES.some((g) => g.links.some((l) => on(l.path)))} aria-expanded={drop === 'games'} onclick={() => (drop = drop === 'games' ? null : 'games')}>Games <span class="car">▾</span></button>
+          <div class="drop mega" class:open={drop === 'games'}>
+            {#each GAMES as g (g.id)}
+              <div class="col">
+                <div class="gh">{g.name}</div>
+                {#each g.links as l (l.path)}<a href={resolve(l.path as '/dex', {})} class:on={on(l.path)}>{l.label}{#if l.game}<small>{l.game}</small>{/if}</a>{/each}
+                {#if g.id === 'sv'}<button type="button" class="plan" onclick={() => { drop = null; menu = false; openPlanner(); }}>🧮 Herba planner</button>{/if}
+              </div>
+            {/each}
+          </div>
+        </div>
+      </nav>
       {#each NAV as g (g.id)}
         {@const here = g.links.some((l) => on(l.path))}
-        <div class="grp" class:mine={g.id === 'mine'}>
+        <div class="grp mobonly" class:mine={g.id === 'mine'}>
           <button type="button" class="grpbtn" class:on={here} aria-expanded={drop === g.id} onclick={() => (drop = drop === g.id ? null : g.id)}>{g.name} ▾</button>
           <div class="grph">{g.name}</div>
           <div class="drop" class:open={drop === g.id}>
