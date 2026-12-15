@@ -9,8 +9,19 @@ const W = 1400, PAD = 40, SRC = 96;
 
 export interface ShareInfo { title: string; subtitle: string; list: Entry[] }
 
+/** A Poké Ball, drawn in code so the picture needs no extra file. */
+function ball(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+  g.fillStyle = '#ee3b3b'; g.fillRect(cx - r, cy - r, r * 2, r);
+  g.fillStyle = '#f4f6ff'; g.fillRect(cx - r, cy, r * 2, r);
+  g.fillStyle = '#1b1f33'; g.fillRect(cx - r, cy - r * 0.1, r * 2, r * 0.2);
+  g.restore();
+  g.strokeStyle = '#1b1f33'; g.lineWidth = r * 0.12; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#f4f6ff'; g.beginPath(); g.arc(cx, cy, r * 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+}
+
 /** What the picture will cover: the open view, narrowed by the region or game chosen in the summary tiles. */
-export function shareInfo(dex: Dex): ShareInfo {
+export function shareInfo(dex: Dex, trainer = ''): ShareInfo {
   const v = VIEWS.find((x) => x.id === dex.view)!;
   const region = REGIONS.find((r) => r.id === dex.f.region);
   const game = dex.f.game, home = dex.scope === 'home';
@@ -19,15 +30,16 @@ export function shareInfo(dex: Dex): ShareInfo {
   if (region) parts.push(region.name);
   if (home && game) parts.push(`Available in ${gameLabel(game)}`);
   parts.push(home ? 'Pokémon Home' : gameLabel(dex.scope));
-  return { title: (dex.kind === 'reg' ? v.label.replace(/^Shiny /, '') : v.label), subtitle: parts.join(' · '), list };
+  const name = trainer.trim(), base = (dex.kind === 'reg' ? v.label.replace(/^Shiny /, '') : v.label);
+  return { title: name ? `${name}'s ${base}` : base, subtitle: parts.join(' · '), list };
 }
 
 const loadImg = (url: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not load the sprite sheet')); i.src = url; });
 const fmt = (n: number) => n.toLocaleString('en-US');
 function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 
-export async function renderShare(dex: Dex): Promise<HTMLCanvasElement> {
-  const m = dex.model!, { title, subtitle, list } = shareInfo(dex);
+export async function renderShare(dex: Dex, trainer = ''): Promise<HTMLCanvasElement> {
+  const m = dex.model!, { title, subtitle, list } = shareInfo(dex, trainer);
   const sheet = await loadImg(asset(dex.kind === 'reg' ? 'dex-sprites/sprites-regular.webp' : 'dex-sprites/sprites-shiny.webp'));
   const c = dex.counts(list), n = Math.max(list.length, 1), home = dex.scope === 'home';
   // the cell size that makes the grid roughly as tall as it is wide, within sensible limits
@@ -40,8 +52,10 @@ export async function renderShare(dex: Dex): Promise<HTMLCanvasElement> {
 
   // header
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  g.fillStyle = C.txt; g.font = `800 40px ${FONT}`; g.fillText((dex.kind === 'shiny' ? '✨ ' : '') + title, PAD, 70);
-  g.fillStyle = C.mut; g.font = `500 22px ${FONT}`; g.fillText(subtitle, PAD, 104);
+  ball(g, PAD + 34, 74, 34);
+  const tx = PAD + 88;
+  g.fillStyle = C.txt; g.font = `800 40px ${FONT}`; g.fillText((dex.kind === 'shiny' ? '✨ ' : '') + title, tx, 70);
+  g.fillStyle = C.mut; g.font = `500 22px ${FONT}`; g.fillText(subtitle, tx, 104);
   const pct = c.total ? Math.round((c.caught / c.total) * 1000) / 10 : 0;
   g.fillStyle = C.txt; g.font = `800 64px ${FONT}`; g.fillText(fmt(c.caught), PAD, 182);
   const bw = g.measureText(fmt(c.caught)).width;

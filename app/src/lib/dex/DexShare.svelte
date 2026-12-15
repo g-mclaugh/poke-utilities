@@ -1,23 +1,28 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Dialog from '#lib/components/Dialog.svelte';
+  import { trainerName } from '#lib/collection/store';
   import { toast } from '#lib/toast';
   import { renderShare, shareInfo, shareFileName, toBlob } from './shareImage';
   import type { Dex } from './dex.svelte';
   /** Makes a picture of the open dex that can be copied, saved, or sent on through the phone's share sheet. */
   let { dex, onclose }: { dex: Dex; onclose: () => void } = $props();
-  const info = $derived(shareInfo(dex));
+  const info = $derived(shareInfo(dex, $trainerName));
   let blob = $state.raw<Promise<Blob> | null>(null);
   let url = $state('');
   let error = $state('');
   const canCopy = typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
   const name = $derived(shareFileName(info.title, info.subtitle));
-  onMount(() => {
-    const p = renderShare(dex).then(toBlob);
-    blob = p;
-    p.then((b) => (url = URL.createObjectURL(b))).catch((e) => (error = String(e?.message ?? e)));
-    return () => { if (url) URL.revokeObjectURL(url); };
-  });
+  let mounted = false, seq = 0;
+  /** draw (again) whenever the name changes, a moment after typing stops */
+  function draw() {
+    const my = ++seq, p = renderShare(dex, $trainerName).then(toBlob);
+    blob = p; error = '';
+    p.then((b) => { if (my !== seq) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); }).catch((e) => (error = String(e?.message ?? e)));
+  }
+  let timer: ReturnType<typeof setTimeout>;
+  $effect(() => { void $trainerName; clearTimeout(timer); timer = setTimeout(draw, mounted ? 400 : 0); mounted = true; return () => clearTimeout(timer); });
+  onMount(() => () => { seq++; if (url) URL.revokeObjectURL(url); });
   const canShare = $derived(typeof navigator.canShare === 'function' && typeof navigator.share === 'function');
   async function copy() {
     if (!blob) return;
@@ -42,6 +47,9 @@
 <Dialog title="Share this dex" {onclose} width={760}>
   <h2>Share this dex</h2>
   <p class="note">A picture of <b>{info.title}</b> ({info.subtitle}). Pick a region or game in the tiles first to share only that part.</p>
+  <label class="nm">Your name on the picture (optional)
+    <input type="text" maxlength="40" placeholder="Trainer name" autocomplete="nickname" bind:value={$trainerName} />
+  </label>
   <div class="prev">
     {#if error}<p class="err">{error}</p>
     {:else if url}<img src={url} alt="Overview of {info.title}" />
@@ -60,6 +68,8 @@
   .prev { margin: 10px 0; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 6px; min-height: 120px; display: grid; place-items: center; }
   .prev img { display: block; max-width: 100%; max-height: 60vh; object-fit: contain; border-radius: 6px; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nm { display: grid; gap: 4px; font-size: 12px; color: var(--mut); margin-top: 8px; }
+  .nm input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; font-size: 16px; }
   .prim { background: var(--line2); border-color: var(--acc); font-weight: 700; }
   .err { color: #ff8a8a; }
   button:disabled { opacity: 0.5; cursor: default; }
