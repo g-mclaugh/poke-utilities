@@ -74,18 +74,18 @@
   .none { padding: 40px 10px; text-align: center; color: var(--mut); }
   .lab { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); font-weight: 700; margin-right: 6px; }
   .bmap { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 14px; align-items: center; }
-  .bmap a { width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel2); position: relative; overflow: hidden; display: block; }
+  .bmap a { width: 18px; height: 18px; border-radius: 6px; border: 0; background: rgba(255,255,255,.08); position: relative; overflow: hidden; display: block; }
   .bmap a i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--gold); }
   .bmap a.off { opacity: 0.25; }
   .gleg { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 12px; color: var(--mut); }
   .gk { display: inline-block; width: 18px; height: 18px; border-radius: 5px; flex: none; background: repeating-linear-gradient(135deg, transparent 0 4px, var(--line) 4px 5px), var(--panel2); box-shadow: inset 0 0 0 1px var(--line); }
   .boxes { --s: 60px; display: grid; grid-template-columns: repeat(auto-fill, minmax(404px, 1fr)); gap: 14px; justify-content: start; }
-  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px 12px; scroll-margin-top: calc(var(--topbar-h, 52px) + 90px); }
+  .box { background: var(--panel); border: 0; border-radius: 24px; padding: 14px 16px 16px; scroll-margin-top: calc(var(--topbar-h, 52px) + 90px); }
   .bh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; }
-  .bh h3 { margin: 0; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--txt); }
+  .bh h3 { margin: 0; font-size: 17px; font-weight: 800; text-transform: none; letter-spacing: 0; color: var(--txt); }
   .bh span { font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
   .bg { display: grid; grid-template-columns: repeat(6, var(--s)); gap: 4px; justify-content: center; }
-  .slot { position: relative; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: 12px; background: var(--panel2); cursor: pointer; transition: background 0.12s, opacity 0.12s; }
+  .slot { position: relative; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: 14px; background: rgba(255,255,255,.05); cursor: pointer; transition: background 0.12s, opacity 0.12s; }
   .slot.empty { background: transparent; border: 1px dashed var(--line); opacity: 0.5; cursor: default; }
   .slot:hover:not(.empty) { background: var(--line); }
   .slot[data-st='have'], .card[data-st='have'] { background: radial-gradient(circle at 50% 40%, rgba(246, 196, 83, 0.2), transparent 72%), var(--panel2); box-shadow: inset 0 0 0 1px var(--gold); }
@@ -101,7 +101,7 @@
   .slot.selc, .card.selc { outline: 2px solid var(--acc); outline-offset: 1px; }
   .skel .bg i { display: block; width: var(--s); height: var(--s); border-radius: 12px; background: var(--panel2); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
-  .card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); text-align: center; position: relative; color: var(--txt); font: inherit; cursor: pointer; margin: 0; }
+  .card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; border: 0; border-radius: 18px; background: var(--panel); text-align: center; position: relative; color: var(--txt); font: inherit; cursor: pointer; margin: 0; }
   .card[data-st='have'] { border-color: var(--gold); }
   .card[data-st='game'] { border-color: var(--teal); }
   .card[data-st='evo'] { border-color: var(--evo); }

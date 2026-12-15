@@ -21,12 +21,15 @@
 
 <style>
   .views { position: sticky; top: var(--topbar-h, 52px); z-index: 20; display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; margin: 0 0 4px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); scrollbar-width: thin; }
-  .vt { flex: 0 0 auto; min-width: 150px; text-align: left; padding: 9px 14px 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--txt); font: inherit; cursor: pointer; }
+  .vt { flex: 0 0 auto; min-width: 150px; text-align: left; padding: 11px 16px 12px; border-radius: 16px; border: 0; background: rgba(255,255,255,.06); color: var(--txt); font: inherit; cursor: pointer; transition: background .15s; }
+  .vt:hover { background: rgba(255,255,255,.1); }
   .n { font-weight: 700; font-size: 14px; line-height: 1.2; }
   .c { font-size: 12px; color: var(--mut); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .m { height: 4px; border-radius: 9px; background: var(--panel2); margin-top: 8px; overflow: hidden; display: flex; }
   .m i { display: block; height: 100%; }
-  .vt[aria-selected='true'] { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+  .vt[aria-selected='true'] { background: var(--acc); color: #fff; }
+  .vt[aria-selected='true'] .c { color: #ece8ff; }
+  .vt[aria-selected='true'] .m { background: rgba(255,255,255,.25); }
   @media (max-width: 800px) { .views { position: static; } }
   .vdesc { color: var(--mut); font-size: 13px; margin: 2px 0 12px; }
 </style>

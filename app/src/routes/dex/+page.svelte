@@ -38,6 +38,7 @@
 
 <div class="page dexpage" class:open={!!dex.sel}>
   <header>
+    <p class="eyebrow">My dex</p>
     <h1>{title}</h1>
     <p class="note">{dex.kind === 'reg' ? 'Track every Pokémon, box by box.' : 'Track every shiny, box by box.'} It fills itself from <a href={resolve('/collection', {})}>My collection</a>; where each Pokémon is kept decides which dex counts it.</p>
   </header>
@@ -56,11 +57,12 @@
 {#if adding}<MonEditor bind:mon={adding} onsave={save} onclose={() => (adding = null)} />{/if}
 
 <style>
-  .dexpage { --teal: #3fd8c3; --evo: #b794ff; max-width: 1400px; margin: 0 auto; padding: 16px; }
-  header h1 { font-size: 22px; margin: 0 0 4px; text-transform: none; letter-spacing: 0; color: var(--txt); }
+  .dexpage { --teal: #2dd4bf; --evo: #b794ff; max-width: 1400px; margin: 0 auto; padding: 32px 16px 16px; }
+  .eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); }
+  header h1 { font-size: clamp(30px, 5vw, 46px); margin: 0 0 6px; text-transform: none; color: var(--txt); }
   /* on a wide screen the details panel sits beside the boxes instead of covering them */
   @media (min-width: 1100px) { .dexpage.open { padding-right: 412px; } }
-  .dexpage :global(a) { color: #9bb5ff; }
+  .dexpage :global(a) { color: var(--acc); }
   .dexpage :global(.seg button.on) { box-shadow: none; }
   .foot { margin: 32px 0 0; color: var(--mut); font-size: 12px; max-width: 760px; }
 </style>

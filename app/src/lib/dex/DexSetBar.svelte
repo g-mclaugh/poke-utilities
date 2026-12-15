@@ -41,7 +41,7 @@
 <style>
   .bar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin: 14px 0 10px; }
   .f { display: grid; gap: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); font-weight: 700; }
-  select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; }
+  select { padding: 9px 14px; border-radius: 999px; border: 0; background: rgba(255,255,255,.08); color: var(--txt); text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; }
   .rules b { font-weight: 600; margin-left: 2px; }
   .mig { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid var(--gold); border-radius: 10px; background: var(--gold-bg); padding: 8px 12px; font-size: 13px; margin-bottom: 10px; }
   .mig span { flex: 1 1 280px; }

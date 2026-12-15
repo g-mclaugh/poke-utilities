@@ -27,11 +27,11 @@
 <style>
   .tools { display: grid; gap: 10px; margin-bottom: 12px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .search { flex: 1 1 220px; min-width: 180px; max-width: 360px; padding: 9px 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); border-radius: 10px; font: inherit; }
+  .search { flex: 1 1 220px; min-width: 180px; max-width: 360px; padding: 10px 16px; border: 0; background: rgba(255,255,255,.07); color: var(--txt); border-radius: 999px; font: inherit; }
   .sw.on { background: var(--gold); border-color: var(--gold); color: #1a1300; font-weight: 700; }
   .lab { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); font-weight: 700; }
   .types { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tc { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--txt); border-radius: 99px; padding: 2px 10px 2px 3px; font: inherit; font-size: 13px; cursor: pointer; }
+  .tc { display: inline-flex; align-items: center; gap: 6px; border: 0; background: rgba(255,255,255,.07); color: var(--txt); border-radius: 99px; padding: 3px 12px 3px 3px; font: inherit; font-size: 13px; cursor: pointer; }
   .tc img { display: block; border-radius: 50%; }
   .tc[aria-pressed='true'] { background: var(--tcol); border-color: var(--tcol); color: var(--tink); }
   .clear { border: 0; background: transparent; color: var(--acc); font-weight: 600; cursor: pointer; padding: 6px; font: inherit; font-weight: 600; }
