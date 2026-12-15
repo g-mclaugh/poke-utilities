@@ -1,0 +1,1 @@
+import{r as e}from"./CtD5KbHN.js";var t=e(`sv_lgpe_version`,`both`,e=>e===`P`||e===`E`?e:`both`,e=>e);export{t};

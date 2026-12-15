@@ -12,6 +12,7 @@ export const NAV: NavGroup[] = [
     { path: '/backup', label: 'Backup', note: 'Save or restore all of your data from this browser.' }
   ] },
   { id: 'any', name: 'Any game', links: [
+    { path: '/games', label: 'Games', note: 'Shiny hunting methods and odds for every game, with the tools that help.' },
     { path: '/locator', label: 'Locator', note: 'Where to find a Pokémon in every game, on the map.' },
     { path: '/odds', label: 'Odds', note: 'Shiny odds for every game and method, and how likely you were to have found one by now.' },
     { path: '/breeding', label: 'Breeding', note: 'How many eggs a shiny takes, how many boxes that is, and how long at your speed.' }

@@ -214,3 +214,10 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-off
   .topbar .drop.mega .plan{margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--txt);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
   .topbar .drop.mega .plan:hover{background:rgba(255,255,255,.07)}
 }
+
+@media(min-width:761px){
+  .topbar .drop.mega .gh{margin-top:14px}.topbar .drop.mega .col>.gh:first-child{margin-top:0}
+  .topbar .drop.mega a.all{color:var(--acc);font-weight:800;margin-bottom:6px}
+  .topbar .drop.mega .col{min-width:210px}
+}
+@media(min-width:761px){.topbar .grp.games{position:static}.topbar .drop.mega{left:auto;right:16px;top:calc(100% - 4px)}}

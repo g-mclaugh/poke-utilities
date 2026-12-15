@@ -7,6 +7,7 @@
   import Toasts from '#lib/components/Toasts.svelte';
   import { openPlanner } from '#lib/stores';
   import { NAV } from '#lib/nav';
+  import { GAME_ERAS } from '#lib/oddsGames';
   import { initDex, useDex } from '#lib/dex/stores';
   initDex();
   // Pages serves /outbreaks.html as a file, but the client router only knows /outbreaks
@@ -18,8 +19,9 @@
   /** desktop: these stay visible as plain links, the rest of each group sits behind its dropdown */
   const PINNED = ['/collection', '/dex', '/hunts', '/locator'];
   const PIN_LABEL: Record<string, string> = { '/collection': 'Collection', '/dex': 'Dex', '/hunts': 'Tracker', '/locator': 'Locator' };
-  /** the Games dropdown: everything that is not a pinned link or a data page */
-  const GAMES = NAV.map((g) => ({ ...g, links: g.links.filter((l) => !PINNED.includes(l.path) && l.path !== '/backup') })).filter((g) => g.links.length);
+  /** the Games dropdown: every game, newest first, in three columns */
+  const ERAS = GAME_ERAS.filter((e) => e.era !== 'Custom');
+  const COLS = [ERAS.slice(0, 2), ERAS.slice(2, 5), ERAS.slice(5)];
   /** which desktop dropdown is open */
   let drop = $state<string | null>(null);
   /** on a phone the links sit behind a Menu button so the sticky bar stays one line tall */
@@ -38,13 +40,15 @@
     <div class="menu" id="mainmenu" class:open={menu}>
       <nav class="pins">{#each PINNED as p}<a href={resolve(p as '/dex', {})} class:on={on(p)}>{PIN_LABEL[p]}</a>{/each}
         <div class="grp games">
-          <button type="button" class="grpbtn" class:on={GAMES.some((g) => g.links.some((l) => on(l.path)))} aria-expanded={drop === 'games'} onclick={() => (drop = drop === 'games' ? null : 'games')}>Games <span class="car">▾</span></button>
+          <button type="button" class="grpbtn" class:on={on('/games')} aria-expanded={drop === 'games'} onclick={() => (drop = drop === 'games' ? null : 'games')}>Games <span class="car">▾</span></button>
           <div class="drop mega" class:open={drop === 'games'}>
-            {#each GAMES as g (g.id)}
+            {#each COLS as col, ci}
               <div class="col">
-                <div class="gh">{g.name}</div>
-                {#each g.links as l (l.path)}<a href={resolve(l.path as '/dex', {})} class:on={on(l.path)}>{l.label}{#if l.game}<small>{l.game}</small>{/if}</a>{/each}
-                {#if g.id === 'sv'}<button type="button" class="plan" onclick={() => { drop = null; menu = false; openPlanner(); }}>🧮 Herba planner</button>{/if}
+                {#if ci === 0}<a class="all" href={resolve('/games', {})}>All games →</a>{/if}
+                {#each col as e (e.era)}
+                  <div class="gh">{e.era}</div>
+                  {#each e.games as g (g.id)}<a href={resolve(`/games/${g.id}` as '/games', {})} class:on={page.params.id?.replace(/\.html$/, '') === g.id}>{g.label}</a>{/each}
+                {/each}
               </div>
             {/each}
           </div>
