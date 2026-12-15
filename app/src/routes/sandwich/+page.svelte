@@ -86,7 +86,7 @@
 <svelte:head><title>Sandwich builder · PokéUtilities</title></svelte:head>
 
 <div class="page">
-  <h1 style="font-size:20px">Sandwich builder <span class="tag">Scarlet / Violet</span></h1>
+  <h1>Sandwich builder <span class="tag">Scarlet / Violet</span></h1>
   <div class="note">Pick fillings and condiments and see the three meal powers you'd get. Anything you build is saved in this browser. Recipes use the same text format as the Pokémon Sandwich Simulator, so you can paste them in either direction.</div>
 
   {#if loadError}
@@ -249,7 +249,7 @@
   .paste { display: block; margin-top: 10px; font-size: 12px; color: var(--mut); }
   .paste span { display: flex; gap: 6px; margin-top: 3px; }
   .paste input { flex: 1; min-width: 0; }
-  .err { color: #f87171; }
+  .err { color: var(--bad); }
   .bread { display: flex; gap: 6px; align-items: center; font-size: 13px; margin-bottom: 6px; }
   .line { display: flex; align-items: center; gap: 8px; }
   .line .ing { flex: 1; }
@@ -274,14 +274,14 @@
   details { margin-top: 10px; }
   summary { cursor: pointer; font-weight: 700; font-size: 13px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 2px 0; border-bottom: 1px solid #1f2a46; }
+  .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 2px 0; border-bottom: 1px solid var(--line); }
   .nm { flex: 1; min-width: 160px; }
-  .saved { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid #1f2a46; }
+  .saved { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .credits ul { margin: 6px 0 8px 18px; padding: 0; }
   .credits li { margin: 5px 0; font-size: 13px; }
   .page a { color: var(--acc); }
   .page a:hover { text-decoration: underline; }
-  .chip.prim { background: var(--acc); color: #0b1020; border-color: transparent; font-weight: 700; }
-  .chip.bad { border-color: #7f1d1d; color: #f87171; }
+  .chip.prim { background: var(--acc); color: #fff; border-color: transparent; font-weight: 700; }
+  .chip.bad { border-color: var(--bad-line); color: var(--bad); }
   .chip:disabled { opacity: 0.4; cursor: default; }
 </style>

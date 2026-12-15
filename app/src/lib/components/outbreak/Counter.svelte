@@ -30,8 +30,8 @@
   .ctr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .ctr button { min-width: 42px; }
   .big { font-size: 34px; font-weight: 800; line-height: 1; margin: 0 8px; }
-  .bar { height: 12px; border-radius: 6px; background: #10192e; border: 1px solid var(--line); position: relative; overflow: hidden; margin: 8px 0; }
-  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #2dd4bf, #fbbf24); }
+  .bar { height: 12px; border-radius: 6px; background: var(--deep); border: 1px solid var(--line); position: relative; overflow: hidden; margin: 8px 0; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #2dd4bf, var(--gold)); }
   .bar u { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 0.8; }
   .stage { display: flex; justify-content: space-between; font-size: 11px; color: var(--mut); }
   small { color: var(--mut); }

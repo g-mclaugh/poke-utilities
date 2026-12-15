@@ -77,17 +77,17 @@
 
 <style>
   .gap { position: relative; margin: 2px 0; }
-  .xr { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: #0f1626; border: 2px solid #8aa4ff; color: #8aa4ff; font-size: 13px; line-height: 18px; text-align: center; z-index: 2; }
+  .xr { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: var(--deep); border: 2px solid var(--acc); color: var(--acc); font-size: 13px; line-height: 18px; text-align: center; z-index: 2; }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   line { stroke: #3b4a73; stroke-width: 2; }
   line.fixed { stroke: #3b4a73; }
   line.best { stroke: #34d399; }
-  line.open { stroke: #8aa4ff; }
+  line.open { stroke: var(--acc); }
   line.taken { stroke: var(--acc); stroke-width: 3; }
   line.off { stroke: #222c47; stroke-dasharray: 3 3; }
-  .ed { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 1px; padding: 1px; border-radius: 9px; background: #0f1626; border: 1px solid var(--line); z-index: 1; }
+  .ed { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 1px; padding: 1px; border-radius: 9px; background: var(--deep); border: 1px solid var(--line); z-index: 1; }
   .ed.off { opacity: 0.45; }
   .ed button { all: unset; cursor: pointer; box-sizing: border-box; width: 26px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; font-size: 13px; color: var(--mut); }
-  .ed button.on { background: var(--acc); color: #0b1020; }
-  .ed button:first-child.on { background: #26324f; color: var(--txt); }
+  .ed button.on { background: var(--acc); color: #fff; }
+  .ed button:first-child.on { background: var(--line); color: var(--txt); }
 </style>

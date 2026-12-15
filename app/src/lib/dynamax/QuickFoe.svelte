@@ -28,7 +28,7 @@
 
 <style>
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; max-height: 260px; overflow: auto; }
-  button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border-radius: 10px; border: 1px solid var(--line); background: #121a2c; }
-  button:active { background: #27355f; }
+  button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--deep); }
+  button:active { background: var(--hover); }
   span { font-size: 10px; text-align: center; line-height: 1.1; color: var(--txt); overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 </style>

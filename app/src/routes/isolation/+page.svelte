@@ -101,7 +101,7 @@
   main { position: relative; min-width: 0; }
   small { color: var(--mut); }
   .time button[data-k='morning'].on { background: linear-gradient(160deg, #f59e0b, #fb7185); color: #2b1300; }
-  .time button[data-k='day'].on { background: linear-gradient(160deg, #38bdf8, #facc15); color: #082033; }
+  .time button[data-k='day'].on { background: linear-gradient(160deg, #38bdf8, var(--gold)); color: #082033; }
   .time button[data-k='evening'].on { background: linear-gradient(160deg, #f97316, #a855f7); color: #fff; }
   .time button[data-k='night'].on { background: linear-gradient(160deg, #1e293b, #4338ca); color: #fff; }
   @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; grid-template-rows: auto 60vh auto; height: auto; } }

@@ -42,7 +42,7 @@
   .f { display: grid; gap: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); font-weight: 700; }
   select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; }
   .rules b { font-weight: 600; margin-left: 2px; }
-  .mig { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid var(--gold); border-radius: 10px; background: #2a2410; padding: 8px 12px; font-size: 13px; margin-bottom: 10px; }
+  .mig { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid var(--gold); border-radius: 10px; background: var(--gold-bg); padding: 8px 12px; font-size: 13px; margin-bottom: 10px; }
   .mig span { flex: 1 1 280px; }
-  .prim { background: #3b4a7a; border-color: #5b6cff; }
+  .prim { background: var(--line2); border-color: var(--acc); }
 </style>

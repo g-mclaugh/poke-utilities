@@ -41,5 +41,5 @@
 </section>
 
 <style>
-  .mem { background: #121a2c; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .mem { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
 </style>

@@ -33,6 +33,6 @@
   .tt { display: inline-flex; align-items: center; gap: 2px; }
   .tt b { font-size: 11px; color: #fde68a; }
   .best { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; }
-  .b { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: #121a2c; }
+  .b { display: flex; flex-direction: column; align-items: center; padding: 4px 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--deep); }
   .n { font-size: 10px; text-align: center; line-height: 1.1; }
 </style>

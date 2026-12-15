@@ -133,11 +133,11 @@
   .reg.gone { fill: url(#hatch); cursor: default; stroke: transparent; }
   .reg.gone:hover { stroke: #cbd5e1; fill: url(#hatch); }
   .tiles .reg { fill: rgba(255, 255, 255, 0.02); stroke: transparent; stroke-dasharray: none; stroke-width: 3; }
-  .tiles .reg:hover { fill: rgba(124, 156, 255, 0.35); stroke: #7c9cff; }
+  .tiles .reg:hover { fill: rgba(124, 156, 255, 0.35); stroke: var(--acc); }
   .tiles .reg.off:hover { fill: rgba(150, 150, 150, 0.35); stroke: #9aa3b8; }
-  .tiles .reg.hl { fill: rgba(255, 213, 74, 0.55); stroke: #ffb300; }
-  .tiles .reg.sel { stroke: #7c9cff; stroke-width: 5; fill: rgba(124, 156, 255, 0.3); }
-  .tiles .reg.sel.hl { stroke: #ffb300; stroke-width: 5; fill: rgba(255, 213, 74, 0.55); }
+  .tiles .reg.hl { fill: rgba(255, 213, 74, 0.55); stroke: var(--gold); }
+  .tiles .reg.sel { stroke: var(--acc); stroke-width: 5; fill: rgba(124, 156, 255, 0.3); }
+  .tiles .reg.sel.hl { stroke: var(--gold); stroke-width: 5; fill: rgba(255, 213, 74, 0.55); }
   .tiles .reg.cur, .tiles .reg.cur.hl { stroke: #ff4fa3; stroke-width: 7; fill: rgba(255, 79, 163, 0.5); }
   .tiles .reg.off.sel { stroke: #9aa3b8; fill: rgba(150, 150, 150, 0.3); }
   svg { width: 100%; height: auto; display: block; border-radius: 10px; }
@@ -146,9 +146,9 @@
   .reg:hover, .zone:hover { fill: rgba(124, 156, 255, 0.35); }
   .reg:focus, .zone:focus { outline: none; }
   .reg:focus-visible, .zone:focus-visible { stroke: #fff; stroke-dasharray: none; }
-  .reg.hl, .zone.hl { fill: rgba(255, 213, 74, 0.5); stroke: #ffb300; stroke-dasharray: none; }
-  .reg.sel, .zone.sel { stroke: #7c9cff; stroke-width: 3; stroke-dasharray: none; }
-  .zone.hl.sel { stroke: #7c9cff; }
+  .reg.hl, .zone.hl { fill: rgba(255, 213, 74, 0.5); stroke: var(--gold); stroke-dasharray: none; }
+  .reg.sel, .zone.sel { stroke: var(--acc); stroke-width: 3; stroke-dasharray: none; }
+  .zone.hl.sel { stroke: var(--acc); }
   text { font: 700 24px sans-serif; fill: #fff; stroke: #0b1020; stroke-width: 6px; paint-order: stroke; pointer-events: none; }
   text.sel { fill: #ffd54a; }
   .dot { fill: rgba(255, 255, 255, 0.12); stroke-dasharray: none; }

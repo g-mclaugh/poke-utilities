@@ -59,12 +59,12 @@
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
   label { display: grid; gap: 3px; font-size: 12px; color: var(--mut); }
   select { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); }
-  .tgl[aria-checked='true'] { background: var(--acc); color: #0b1020; border-color: transparent; }
+  .tgl[aria-checked='true'] { background: var(--acc); color: #fff; border-color: transparent; }
   .ord { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-width: 380px; }
   .ord li { display: flex; align-items: center; gap: 6px; }
   .ord li span { flex: 1; }
   .ord .chip { padding: 2px 9px; }
   .chip:disabled { opacity: 0.4; cursor: default; }
   .act { display: flex; justify-content: flex-end; margin-top: 16px; }
-  .prim { background: #3b4a7a; border-color: #5b6cff; }
+  .prim { background: var(--line2); border-color: var(--acc); }
 </style>

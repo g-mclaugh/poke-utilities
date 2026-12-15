@@ -16,7 +16,8 @@
   let sort = $state<'recent' | 'dex' | 'name'>('dex');
   let group = $state<'' | 'species' | 'location' | 'game'>('');
   let favOnly = $state(false);
-  let gameF = $state('');
+  // "/collection?game=Sword/Shield" (from a Game page) opens the list filtered to what was caught in that game
+  let gameF = $state(GAMES.includes(page.url.searchParams.get('game') ?? '') ? page.url.searchParams.get('game')! : '');
   let locF = $state('');
   let kindF = $state<'' | 'shiny' | 'reg'>('');
   let editing = $state<Mon | null>(null);
@@ -245,7 +246,7 @@
   .pill.on { background: var(--acc); color: #fff; }
   .pill b { opacity: .8; margin-left: 2px; }
   .pill:disabled { opacity: .4; cursor: default; }
-  .bad { color: #f87171; }
+  .bad { color: var(--bad); }
   .pick { cursor: pointer; display: inline-block; }
   .bnr { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 0; border-radius: 16px; background: rgba(255,200,61,.12); margin: 12px 0; }
   .prim { background: var(--acc); border-color: transparent; color: #fff; }
@@ -263,7 +264,7 @@
   .bulk select { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); }
   .chip.on { background: var(--acc); color: #fff; border-color: transparent; font-weight: 700; }
   .chip:disabled { opacity: .45; cursor: default; }
-  .clr { margin-top: 10px; border-color: #7f1d1d; background: #2a1010; display: grid; gap: 8px; }
+  .clr { margin-top: 10px; border-color: var(--bad-line); background: var(--bad-bg); display: grid; gap: 8px; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .count { margin: 14px 0 0; color: var(--mut); font-size: 13px; }
   .empty { margin: 32px 0; padding: 48px 20px; text-align: center; border-radius: 24px; background: rgba(255,255,255,.04); color: var(--mut); display: grid; gap: 8px; justify-items: center; }

@@ -35,7 +35,7 @@
   .fk.now { background: #1b2540; }
   .lb { font-size: 10px; font-weight: 700; color: var(--mut); white-space: nowrap; }
   .ps { display: flex; gap: 2px; flex-wrap: wrap; min-height: 22px; align-items: center; }
-  .p { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #fff; background: #26324f; opacity: 0.8; }
+  .p { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #fff; background: var(--line); opacity: 0.8; }
   .p.ch { opacity: 1; outline: 2px solid #fff; }
   .p img { max-width: none; }
   .p sup { position: absolute; right: -4px; top: -7px; font-size: 10px; }

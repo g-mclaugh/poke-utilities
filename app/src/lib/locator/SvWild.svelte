@@ -205,7 +205,7 @@
   .vers button.on.vi { background: rgba(161, 116, 255, .27); color: #dccdff; box-shadow: inset 0 0 0 1px #a174ff; }
   .cnt { font-size: 12px; color: var(--gold); }
   .k { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin: 0 4px -1px 8px; }
-  .k.gold { background: rgba(255, 213, 74, .7); border: 1px solid #ffb300; margin-left: 0; } .k.blue { border: 2px solid #7c9cff; } .k.pink { background: rgba(255, 79, 163, .6); border: 1px solid #ff4fa3; } .k.grey { background: rgba(150, 150, 150, .3); }
+  .k.gold { background: rgba(255, 213, 74, .7); border: 1px solid var(--gold); margin-left: 0; } .k.blue { border: 2px solid var(--acc); } .k.pink { background: rgba(255, 79, 163, .6); border: 1px solid #ff4fa3; } .k.grey { background: rgba(150, 150, 150, .3); }
   .head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-top: 10px; }
   .seg2 { display: inline-flex; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
   .seg2 button { border: 0; background: transparent; color: var(--mut); font: inherit; font-weight: 800; font-size: 12px; padding: 7px 13px; border-radius: 9px; cursor: pointer; }
@@ -214,7 +214,7 @@
   .biomes { display: flex; gap: 6px; padding: 8px 0 4px; overflow-x: auto; scrollbar-width: thin; white-space: nowrap; }
   .biomes button { flex: none; border: 1px solid var(--line); background: var(--panel2); color: var(--mut); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
   .biomes button:hover { color: var(--txt); border-color: var(--acc); }
-  .biomes button.on { background: var(--acc); color: #0b1020; border-color: transparent; }
+  .biomes button.on { background: var(--acc); color: #fff; border-color: transparent; }
   tbody :global(td) { white-space: nowrap; } tbody :global(td:nth-child(2)) { white-space: normal; }
   .pad { padding: 14px 0; } .empty { padding: 60px 24px; text-align: center; } .empty .big { font-size: 38px; margin-bottom: 8px; }
   .sm { font-size: 11px; line-height: 1.3; }

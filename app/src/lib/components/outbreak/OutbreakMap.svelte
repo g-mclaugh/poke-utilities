@@ -116,8 +116,8 @@
 
 <style>
   .wrap { position: relative; height: 100%; min-height: 420px; }
-  .map { height: 100%; background: #0a0e18; }
-  :global(.leaflet-container) { background: #0a0e18; }
+  .map { height: 100%; background: var(--deep); }
+  :global(.leaflet-container) { background: var(--deep); }
   .tabs { position: absolute; z-index: 1000; top: 10px; left: 56px; }
   .banner { position: absolute; z-index: 1000; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 75%; background: #10151f; border: 1px solid #3a4666; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; }
   .sq { display: inline-block; width: 12px; height: 12px; background: #ec4899; border: 2px solid #be185d; vertical-align: -2px; }

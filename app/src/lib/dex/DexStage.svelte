@@ -70,7 +70,7 @@
 {/if}
 
 <style>
-  .msg { padding: 14px 16px; border: 1px solid #7f1d1d; border-radius: 12px; background: #2a1010; }
+  .msg { padding: 14px 16px; border: 1px solid var(--bad-line); border-radius: 12px; background: var(--bad-bg); }
   .none { padding: 40px 10px; text-align: center; color: var(--mut); }
   .lab { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); font-weight: 700; margin-right: 6px; }
   .bmap { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 14px; align-items: center; }

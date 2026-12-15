@@ -4,13 +4,21 @@
   import { charm } from '#lib/stores';
   import { persisted } from '#lib/persist';
   import { oddsFor, cumulative, triesFor, fmtN, fmtPct, progress, type OddsInput } from '#lib/odds';
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { gameParam, syncParams } from '#lib/urlState';
   import { gameOdds, methodOf, resolveOdds } from '#lib/oddsGames';
 
   // The calculator remembers its last settings in this browser; the Shiny Charm switch is shared with the other tools.
   const saved = persisted<{ game: string; odds: OddsInput }>('sv_odds_calc', { game: 'sv', odds: {} });
-  let game = $state($saved.game);
-  let odds = $state<OddsInput>({ ...$saved.odds, charm: $charm });
+  // "/odds?game=swsh&method=raid" (from a Game page) opens the calculator on that game and method; the address follows what you pick
+  const fromUrl = gameParam(page.url.searchParams.get('game'));
+  const wanted = page.url.searchParams.get('method');
+  let game = $state(fromUrl ?? $saved.game);
+  const wantedMethod = fromUrl && wanted && gameOdds(fromUrl).methods.some((m) => m.id === wanted) ? wanted : undefined;
+  let odds = $state<OddsInput>({ ...$saved.odds, charm: $charm, ...(fromUrl ? { method: wantedMethod, level: undefined } : {}) });
   $effect(() => { saved.set({ game, odds: { ...odds } }); });
+  $effect(() => { syncParams({ game, method: odds.method && gameOdds(game).methods.some((m) => m.id === odds.method) ? odds.method : undefined }); });
   $effect(() => { odds.charm = $charm; });
 
   let tries = $state(0);
@@ -29,7 +37,8 @@
 <svelte:head><title>Odds calculator · PokéUtilities</title></svelte:head>
 
 <div class="page">
-  <h1 style="font-size:20px">Odds calculator</h1>
+  <h1>Odds calculator</h1>
+  {#if g.id !== 'other'}<a class="guide" href={resolve(`/games/${g.id}` as '/games', {})}>All hunting methods for {g.label} →</a>{/if}
   <div class="note">Shiny odds per encounter and how many encounters a hunt usually takes, for every game where shinies can be found. Most boosts add extra shiny rolls, and each roll is its own chance at the game's base rate (1 in 8192 before X/Y, 1 in 4096 after). Your settings are saved in this browser.</div>
 
   <div class="grid">
@@ -69,6 +78,9 @@
 </div>
 
 <style>
+  .guide { display: inline-block; margin: 2px 0 8px; font-size: 13px; font-weight: 700; color: var(--acc); text-decoration: none; }
+  .guide:hover { text-decoration: underline; }
+
   .page { padding: 18px; max-width: 980px; margin: 0 auto; }
   .grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 14px; margin-top: 12px; align-items: start; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
@@ -76,7 +88,7 @@
   .big { font-size: 34px; font-weight: 800; color: var(--gold); line-height: 1.1; }
   .mk { width: 100%; border-collapse: collapse; font-size: 13px; }
   .mk th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mut); text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
-  .mk td { padding: 4px 6px; border-bottom: 1px solid #1f2a46; }
+  .mk td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
   .r { text-align: right; }
   .here { display: flex; align-items: center; gap: 8px; }
   .here input { width: 130px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; }

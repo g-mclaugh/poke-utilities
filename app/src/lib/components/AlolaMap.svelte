@@ -78,8 +78,8 @@
   .reg:focus { outline: none; }
   .reg:focus-visible { stroke: #fff; stroke-dasharray: none; }
   .reg.off { fill: rgba(150, 150, 150, 0.12); stroke: rgba(255, 255, 255, 0.3); cursor: default; }
-  .reg.hl { fill: rgba(255, 213, 74, 0.55); stroke: #ffb300; stroke-dasharray: none; }
-  .reg.sel { stroke: #7c9cff; stroke-width: 3; stroke-dasharray: none; fill: rgba(124, 156, 255, 0.3); }
-  .reg.sel.hl { stroke: #ffb300; fill: rgba(255, 213, 74, 0.55); }
+  .reg.hl { fill: rgba(255, 213, 74, 0.55); stroke: var(--gold); stroke-dasharray: none; }
+  .reg.sel { stroke: var(--acc); stroke-width: 3; stroke-dasharray: none; fill: rgba(124, 156, 255, 0.3); }
+  .reg.sel.hl { stroke: var(--gold); fill: rgba(255, 213, 74, 0.55); }
   text { font: 700 13px sans-serif; fill: #fff; stroke: #0b1020; stroke-width: 3px; paint-order: stroke; pointer-events: none; }
 </style>

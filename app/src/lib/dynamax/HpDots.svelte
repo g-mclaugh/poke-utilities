@@ -16,6 +16,6 @@
 <style>
   .hd { display: inline-flex; gap: 4px; }
   button { width: 38px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); display: inline-flex; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0; color: var(--txt); font-size: 11px; }
-  button.on { border-color: var(--acc); background: #27355f; box-shadow: 0 0 0 1px var(--acc) inset; }
+  button.on { border-color: var(--acc); background: var(--hover); box-shadow: 0 0 0 1px var(--acc) inset; }
   i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
 </style>

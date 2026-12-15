@@ -14,7 +14,7 @@
 <svelte:head><title>Poké Radar chain · PokéUtilities</title></svelte:head>
 
 <div class="page">
-  <h1 style="font-size:20px">Poké Radar chain <span class="tag">Brilliant Diamond / Shining Pearl</span></h1>
+  <h1>Poké Radar chain <span class="tag">Brilliant Diamond / Shining Pearl</span></h1>
   <div class="note">Count your chain and see the shiny chance of each shaking patch. The Shiny Charm does <b>not</b> change the Poké Radar in these games, so there is no charm switch here. Saved in this browser.</div>
 
   <div class="grid">
@@ -105,14 +105,14 @@
   .here input { width: 80px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; }
   .mk { width: 100%; border-collapse: collapse; font-size: 13px; }
   .mk th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mut); text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
-  .mk td { padding: 4px 6px; border-bottom: 1px solid #1f2a46; }
+  .mk td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
   .mk tr.cur td { background: #2a2540; color: var(--gold); font-weight: 700; }
   .r { text-align: right; }
   .rules { margin: 6px 0 8px 18px; padding: 0; }
   summary { cursor: pointer; font-weight: 700; }
   .page a { color: var(--acc); }
   .page a:hover { text-decoration: underline; }
-  .chip.prim { background: var(--acc); color: #0b1020; border-color: transparent; font-weight: 700; }
-  .chip.bad { border-color: #7f1d1d; color: #f87171; }
+  .chip.prim { background: var(--acc); color: #fff; border-color: transparent; font-weight: 700; }
+  .chip.bad { border-color: var(--bad-line); color: var(--bad); }
   .chip:disabled { opacity: 0.4; cursor: default; }
 </style>

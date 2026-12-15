@@ -92,16 +92,16 @@
   .target :global(img) { width: 64px; height: 64px; }
   .own { color: var(--gold); font-size: 12px; font-weight: 700; margin-top: 2px; }
   .tsel { background: none; border: 0; padding: 0; margin: 2px; cursor: pointer; border-radius: 999px; }
-  .tsel.cur { outline: 2px solid #fbbf24; }
+  .tsel.cur { outline: 2px solid var(--gold); }
   .serebii { display: inline-block; margin-top: 4px; font-size: 12px; color: #7dd3fc; }
-  .swb { display: inline-block; margin: 2px 4px 2px 0; padding: 3px 9px; border-radius: 999px; border: 1px solid #fbbf24; background: #2a2410; color: #fde68a; font-size: 12px; cursor: pointer; }
+  .swb { display: inline-block; margin: 2px 4px 2px 0; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--gold); background: var(--gold-bg); color: #fde68a; font-size: 12px; cursor: pointer; }
   .swb:hover { background: #3a3214; }
   #evoBox { margin-top: 8px; }
   .evoh { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); margin-bottom: 4px; }
   .evos { display: flex; flex-wrap: wrap; gap: 6px; }
-  .evo { display: flex; gap: 6px; align-items: center; padding: 5px 8px; border: 1px solid var(--line); border-radius: 10px; background: #141b2e; cursor: pointer; min-width: 0; flex: 1 1 130px; }
-  .evo:hover { border-color: #44537e; }
-  .evo.cur { border-color: #fbbf24; background: #1f2840; }
+  .evo { display: flex; gap: 6px; align-items: center; padding: 5px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; min-width: 0; flex: 1 1 130px; }
+  .evo:hover { border-color: var(--line2); }
+  .evo.cur { border-color: var(--gold); background: var(--panel2); }
   .evo :global(img) { width: 38px; height: 38px; flex: none; }
   .evo b { font-size: 12px; }
   .evo small { display: block; color: var(--mut); font-size: 11px; line-height: 1.25; }
@@ -110,5 +110,5 @@
   .evt { display: flex; gap: 3px; flex-wrap: wrap; margin: 2px 0; }
   .evo .tchip { font-size: 9px; padding: 1px 6px; }
   .evo .tchip.newt { outline: 2px solid #fff; outline-offset: 1px; }
-  .evotip { margin-top: 6px; font-size: 12px; color: #fde68a; background: #2a2410; border: 1px solid #5b4a14; border-radius: 8px; padding: 6px 8px; }
+  .evotip { margin-top: 6px; font-size: 12px; color: #fde68a; background: var(--gold-bg); border: 1px solid #5b4a14; border-radius: 8px; padding: 6px 8px; }
 </style>

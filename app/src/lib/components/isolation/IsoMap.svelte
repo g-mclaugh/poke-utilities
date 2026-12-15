@@ -119,9 +119,9 @@
 
 <style>
   .wrap { position: relative; height: 100%; min-height: 420px; }
-  .map { height: 100%; background: #0a0e18; }
-  :global(.leaflet-container) { background: #0a0e18; }
+  .map { height: 100%; background: var(--deep); }
+  :global(.leaflet-container) { background: var(--deep); }
   .tabs { position: absolute; z-index: 1000; top: 10px; left: 56px; }
-  .banner { position: absolute; z-index: 1000; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 70%; background: #2a2410; border: 1px solid #6b5614; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+  .banner { position: absolute; z-index: 1000; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 70%; background: var(--gold-bg); border: 1px solid var(--gold-line); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
   :global(.alabel) { color: #fff; font-size: 11px; font-weight: 700; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; white-space: nowrap; pointer-events: none; opacity: 0.85; }
 </style>

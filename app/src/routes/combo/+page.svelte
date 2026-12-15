@@ -69,7 +69,7 @@
 <svelte:head><title>Catch combo · PokéUtilities</title></svelte:head>
 
 <div class="page">
-  <h1 style="font-size:20px">Catch combo <span class="tag">Let's Go, Pikachu! / Eevee!</span></h1>
+  <h1>Catch combo <span class="tag">Let's Go, Pikachu! / Eevee!</span></h1>
   <div class="note">Keep catching the same species. The combo raises the shiny chance of the next Pokémon of that species that spawns, in steps at 11, 21 and 31. A Lure adds 1 roll and the Shiny Charm adds 2. Saved in this browser.</div>
   <div class="note warn"><b>The boost is for the next spawn only.</b> Because of a quirk in the game, reaching 31 does not lock the odds in. Only the next spawn after a catch gets them, so you have to keep catching to keep them. If you stop and wait for a shiny to appear, every spawn uses the normal odds, even though your combo is still there. The combo does still keep your species spawning more often while you wait (at 31+, about half of spawns are your species), which is why waiting is sometimes better. Rare spawns like Porygon are the exception: they get no spawn boost, so keep catching those. See the advisor below.</div>
 
@@ -202,7 +202,7 @@
   .here input { width: 90px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; }
   .mk { width: 100%; border-collapse: collapse; font-size: 13px; }
   .mk th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mut); text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
-  .mk td { padding: 4px 6px; border-bottom: 1px solid #1f2a46; }
+  .mk td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
   .mk tr.cur td { background: #2a2540; color: var(--gold); font-weight: 700; }
   .r, .mk th.r { text-align: right; }
   .est { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
@@ -219,7 +219,7 @@
   h2 { font-size: 14px; }
   .page a { color: var(--acc); }
   .page a:hover { text-decoration: underline; }
-  .chip.prim { background: var(--acc); color: #0b1020; border-color: transparent; font-weight: 700; }
-  .chip.bad { border-color: #7f1d1d; color: #f87171; }
+  .chip.prim { background: var(--acc); color: #fff; border-color: transparent; font-weight: 700; }
+  .chip.bad { border-color: var(--bad-line); color: var(--bad); }
   .chip:disabled { opacity: 0.4; cursor: default; }
 </style>

@@ -104,5 +104,5 @@
 </LocatorLayout>
 
 <style>
-  .alpha { font-size: 10px; font-weight: 700; color: #ffb300; border: 1px solid #ffb300; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+  .alpha { font-size: 10px; font-weight: 700; color: var(--gold); border: 1px solid var(--gold); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
 </style>

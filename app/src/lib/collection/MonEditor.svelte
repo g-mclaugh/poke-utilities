@@ -108,9 +108,9 @@
   .lnk { background: none; border: 0; color: #7dd3fc; cursor: pointer; padding: 0; font-size: 12px; }
   .sl { margin-top: 8px; }
   .sug { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px; background: none; border: 0; color: var(--txt); cursor: pointer; text-align: left; font: inherit; }
-  .sug:hover { background: #2a3555; }
+  .sug:hover { background: var(--hover); }
   .act { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-  .dup { color: #fbbf24; }
-  .prim { background: #3b4a7a; border-color: #5b6cff; }
-  .danger { color: #f87171; }
+  .dup { color: var(--gold); }
+  .prim { background: var(--line2); border-color: var(--acc); }
+  .danger { color: var(--bad); }
 </style>

@@ -7,17 +7,21 @@
   import { breedSettings, type Rate } from '#lib/breeding/store';
   import { PAIRINGS, pairing, ovalModelled, ovalSpeedup, adjustRate, rateFromSample, horizons, secondsFor, fmtDuration, boxesFor, BOX_SIZE, BASKET_SIZE } from '#lib/breeding/logic';
   import { oddsFor, fmtN } from '#lib/odds';
+  import { page } from '$app/state';
+  import { gameParam, syncParams } from '#lib/urlState';
   import { gameOdds, resolveOdds, type GameOdds } from '#lib/oddsGames';
 
   // Settings (and the rate you measured for each game) are remembered in this browser; the Shiny Charm switch is shared with the other tools.
   const saved = $breedSettings;
-  let game = $state(saved.game);
+  // "/breeding?game=swsh" opens the planner on that game; the address follows the game you pick
+  let game = $state(gameParam(page.url.searchParams.get('game')) ?? saved.game);
   let odds = $state({ ...saved.odds, charm: $charm });
   let pair = $state(saved.pair);
   let haveOval = $state(saved.haveOval);
   let rates = $state<Record<string, Rate>>({ ...saved.rates });
   $effect(() => { breedSettings.set({ game, odds: { ...odds }, pair, haveOval, rates: { ...rates } }); });
   $effect(() => { odds.charm = $charm; });
+  $effect(() => { syncParams({ game }); });
 
   // eggs only care about the Shiny Charm and Masuda (plus the custom modifiers), at the game's own base rate
   const hasEggs = (g: GameOdds) => g.id === 'other' || g.methods.some((m) => m.id === 'egg');
@@ -47,7 +51,8 @@
 <svelte:head><title>Breeding planner · PokéUtilities</title></svelte:head>
 
 <div class="page">
-  <h1 style="font-size:20px">Breeding planner</h1>
+  <h1>Breeding planner</h1>
+  {#if g.id !== 'other'}<a class="guide" href={resolve(`/games/${g.id}` as '/games', {})}>All hunting methods for {g.label} →</a>{/if}
   <div class="note">How many eggs a shiny hunt by breeding takes, how many boxes that is, and how long it will take at <b>your</b> speed. Shiny odds are exact; times come from the eggs-per-hour you measure, since egg speed depends on your setup.</div>
 
   <div class="grid">
@@ -122,6 +127,9 @@
 </div>
 
 <style>
+  .guide { display: inline-block; margin: 2px 0 8px; font-size: 13px; font-weight: 700; color: var(--acc); text-decoration: none; }
+  .guide:hover { text-decoration: underline; }
+
   .page { padding: 18px; max-width: 1000px; margin: 0 auto; }
   .grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 14px; margin-top: 12px; align-items: start; }
   @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
@@ -129,7 +137,7 @@
   .big { font-size: 34px; font-weight: 800; color: var(--gold); line-height: 1.1; }
   .mk { width: 100%; border-collapse: collapse; font-size: 13px; }
   .mk th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mut); text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
-  .mk td { padding: 5px 6px; border-bottom: 1px solid #1f2a46; }
+  .mk td { padding: 5px 6px; border-bottom: 1px solid var(--line); }
   .r { text-align: right; }
   .fld { display: grid; gap: 4px; font-size: 12px; color: var(--mut); margin-top: 8px; }
   .fld input, .fld select, .samp input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; width: 100%; }
@@ -137,6 +145,6 @@
   .samp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .samp input { width: 84px; }
   .row { margin-top: 14px; }
-  .prim { background: var(--acc); color: #0b1020; border-color: transparent; font-weight: 700; text-decoration: none; display: inline-block; }
+  .prim { background: var(--acc); color: #fff; border-color: transparent; font-weight: 700; text-decoration: none; display: inline-block; }
   .chip:disabled { opacity: 0.5; cursor: default; }
 </style>

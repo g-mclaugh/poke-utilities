@@ -29,7 +29,7 @@
 <svelte:head><title>Dynamax Adventures · PokéUtilities</title></svelte:head>
 <div class="page">
   {#if !started}
-    <h1 style="font-size:20px">Dynamax Adventures <span class="tag">what to pick, use, claim and take</span></h1>
+    <h1>Dynamax Adventures <span class="tag">what to pick, use, claim and take</span></h1>
     <p class="sub">Aim: beat three regular fights and the legendary, for four shiny rolls. Set your target and group before you start; during the run it is one tap per turn. Saved in this browser.</p>
   {/if}
 

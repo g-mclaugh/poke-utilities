@@ -53,11 +53,11 @@
 {/each}
 
 <style>
-  .rw { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; background: #121a2c; }
+  .rw { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; background: var(--deep); }
   .ir { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   .ir li.none { opacity: 0.5; }
   .ir button { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; font-size: 13px; }
-  .ir button.on { border-color: var(--acc); background: #27355f; }
+  .ir button.on { border-color: var(--acc); background: var(--hover); }
   .k { color: var(--mut); font-size: 11px; width: 16px; }
   .g { margin-left: auto; font-size: 11px; color: var(--mut); }
 </style>

@@ -102,7 +102,7 @@
 <style>
   /* a tile per rental: rank badge, sprite, then the full name under it, so long names never clip */
   .tops { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; }
-  .tile { all: unset; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px 5px; border-radius: 8px; border: 1px solid var(--line); background: #121a2c; min-width: 0; text-align: center; }
+  .tile { all: unset; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px 5px; border-radius: 8px; border: 1px solid var(--line); background: var(--deep); min-width: 0; text-align: center; }
   .tile .n { position: absolute; top: 2px; left: 4px; font-style: normal; font-size: 10px; font-weight: 700; color: var(--muted, #9aa); }
   .tile .nm { font-size: 11px; line-height: 1.15; overflow-wrap: anywhere; max-width: 100%; }
   .tile .gx { font-size: 9px; font-weight: 700; line-height: 1; padding: 1px 4px; border-radius: 4px; background: #c0284a; color: #fff; }

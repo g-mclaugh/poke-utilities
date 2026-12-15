@@ -55,6 +55,7 @@
     {#each g.methods as m (m.id)}
       <section class="meth">
         <h3>{m.label}</h3>
+        <a class="calc" href={resolve('/odds', {}) + '?game=' + g.id + '&method=' + m.id}>Open in the odds calculator →</a>
         {#if m.note}<p>{m.note}</p>{/if}
         {#if m.uses.length}<p class="uses">Boosted by: {m.uses.map((u) => BOOST[u] ?? u).join(', ')}</p>{:else}<p class="uses">No boosts apply.</p>{/if}
         {#if m.levels && m.levels.length > 1}
@@ -72,9 +73,10 @@
   <div class="tools">
     {#each tools as t (t.path)}<a href={resolve(t.path as '/dex', {})}><b>{t.label}</b><span>{t.note}</span></a>{/each}
     {#if loc}<a href={resolve('/locator', {}) + '?game=' + g.id}><b>Locator</b><span>Where to find Pokémon in {loc.name}, on the map.</span></a>{/if}
-    {#if inOdds}<a href={resolve('/odds', {})}><b>Odds calculator</b><span>How likely you were to have found one by now.</span></a>{/if}
-    {#if g.methods.some((m) => m.uses.includes('masuda'))}<a href={resolve('/breeding', {})}><b>Breeding planner</b><span>Eggs needed for a shiny and how long that takes.</span></a>{/if}
-    <a href={resolve('/hunts', {})}><b>Hunt tracker</b><span>Count encounters for a hunt in this game.</span></a>
+    {#if inOdds && g.collectionGame !== 'Other'}<a href={resolve('/collection', {}) + '?game=' + encodeURIComponent(g.collectionGame)}><b>Your Pokémon from this game</b><span>Everything in your collection that was caught here.</span></a>{/if}
+    {#if inOdds}<a href={resolve('/odds', {}) + '?game=' + g.id}><b>Odds calculator</b><span>How likely you were to have found one by now.</span></a>{/if}
+    {#if g.methods.some((m) => m.uses.includes('masuda'))}<a href={resolve('/breeding', {}) + '?game=' + g.id}><b>Breeding planner</b><span>Eggs needed for a shiny and how long that takes.</span></a>{/if}
+    {#if inOdds}<a href={resolve('/hunts', {}) + '?new=1&game=' + g.id}><b>Start a hunt</b><span>Count encounters for a hunt in this game.</span></a>{/if}
   </div>
   {/if}
 </div>
@@ -96,6 +98,7 @@
   table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
   th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); padding: 4px 6px; border-bottom: 1px solid var(--line); }
   td { padding: 6px; border-bottom: 1px solid rgba(255,255,255,.05); } .r { text-align: right; }
+  .calc { float: right; font-size: 12px; font-weight: 700; color: var(--acc); text-decoration: none; } .calc:hover { text-decoration: underline; }
   .src { font-size: 12px !important; } .src a { color: var(--acc); }
   .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
   .tools a { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 16px; background: var(--panel); color: var(--txt); text-decoration: none; }

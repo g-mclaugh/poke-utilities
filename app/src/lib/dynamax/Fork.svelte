@@ -49,7 +49,7 @@
   .hd { justify-content: space-between; flex-wrap: nowrap; }
   .pre { display: flex; align-items: center; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
   .chip { all: unset; cursor: pointer; min-width: 34px; height: 30px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); font-size: 15px; color: var(--mut); }
-  .chip.on { background: var(--acc); color: #0b1020; border-color: transparent; }
+  .chip.on { background: var(--acc); color: #fff; border-color: transparent; }
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
   .acts { margin-top: 10px; gap: 6px; }
 </style>

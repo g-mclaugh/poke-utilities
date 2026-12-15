@@ -67,7 +67,7 @@
 <svelte:window onfocus={refresh} />
 
 <div class="page">
-  <h1 style="font-size:20px">Backup</h1>
+  <h1>Backup</h1>
   <div class="note">Everything you enter here, your collection, dex progress, hunts, notes and settings, lives <b>only in this browser</b>. Clearing the site's data, switching browsers or using a new computer would lose it. A backup is one file you can keep and restore from. Nothing is uploaded anywhere.</div>
 
   {#if msg}<div class="stat {msg.kind === 'ok' ? 'ok' : 'bad'}">{msg.text}</div>{/if}
@@ -111,12 +111,12 @@
   .page { padding: 18px; max-width: 760px; margin: 0 auto; }
   .card { padding: 14px; margin-top: 12px; }
   .rows { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-  .rows td { padding: 5px 6px; border-bottom: 1px solid #1f2a46; }
+  .rows td { padding: 5px 6px; border-bottom: 1px solid var(--line); }
   .r { text-align: right; color: var(--mut); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .prim { background: var(--acc); color: #0b1020; border-color: transparent; font-weight: 700; }
-  .gold { background: linear-gradient(135deg, #f59e0b, #facc15); color: #1b1400; border-color: transparent; font-weight: 700; }
+  .prim { background: var(--acc); color: #fff; border-color: transparent; font-weight: 700; }
+  .gold { background: linear-gradient(135deg, #f59e0b, var(--gold)); color: #1b1400; border-color: transparent; font-weight: 700; }
   .file { display: inline-block; cursor: pointer; }
-  .inc { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #10192e; }
+  .inc { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--deep); }
   .chip:disabled { opacity: 0.5; cursor: default; }
 </style>

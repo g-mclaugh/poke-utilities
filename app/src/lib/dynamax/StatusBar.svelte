@@ -44,7 +44,7 @@
   .dm { border: 1px solid var(--line); background: var(--panel2); color: var(--txt); border-radius: 9px; padding: 5px 8px; font: inherit; font-size: 12px; cursor: pointer; }
   .dm.mine { border-color: #b4549b; }
   .pips { display: inline-flex; gap: 2px; }
-  .pips i { width: 10px; height: 10px; border-radius: 3px; background: #26324f; display: inline-block; }
+  .pips i { width: 10px; height: 10px; border-radius: 3px; background: var(--line); display: inline-block; }
   .pips i.full { background: #e64fb0; }
   .undo { margin-left: auto; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); border-radius: 9px; padding: 5px 9px; font: inherit; font-size: 12px; cursor: pointer; }
   .ed { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 6px; }

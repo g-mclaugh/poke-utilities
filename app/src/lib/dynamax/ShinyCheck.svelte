@@ -41,6 +41,6 @@
   .nm { font-weight: 700; font-size: 14px; }
   .nm.sub { font-size: 12px; color: #f9a8d4; }
   .sx { color: #7dd3fc; }
-  .im { background: #121a2c; border: 1px solid var(--line); border-radius: 12px; padding: 4px; display: flex; justify-content: center; }
+  .im { background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 4px; display: flex; justify-content: center; }
   .im.sh { border-color: #b8860b; }
 </style>

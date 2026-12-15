@@ -66,7 +66,7 @@
   small { display: block; color: var(--mut); font-size: 12px; }
   .st { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
   .rp { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
-  .prim { background: #3b4a7a; border-color: #5b6cff; }
-  .bad { color: #f87171; }
+  .prim { background: var(--line2); border-color: var(--acc); }
+  .bad { color: var(--bad); }
   .pick { cursor: pointer; }
 </style>

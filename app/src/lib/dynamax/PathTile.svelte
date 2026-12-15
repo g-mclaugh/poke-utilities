@@ -88,7 +88,7 @@
 </div>
 
 <style>
-  .tile { box-sizing: border-box; position: relative; display: flex; flex-direction: column; gap: 4px; padding: 5px 4px 6px; border-radius: 12px; border: 2px solid var(--line); min-width: 0; background: linear-gradient(160deg, color-mix(in srgb, var(--tc, #26324f) 34%, #0f1626) 0%, #0f1626 80%); }
+  .tile { box-sizing: border-box; position: relative; display: flex; flex-direction: column; gap: 4px; padding: 5px 4px 6px; border-radius: 12px; border: 2px solid var(--line); min-width: 0; background: linear-gradient(160deg, color-mix(in srgb, var(--tc, var(--line)) 34%, var(--deep)) 0%, var(--deep) 80%); }
   .tile { justify-self: center; }
   .tile.bossy { padding: 10px; }
   .nm.big { font-size: 18px; }
@@ -100,9 +100,9 @@
   .ltr { font-size: 12px; width: 18px; height: 18px; border-radius: 50%; background: #0b1020aa; display: inline-flex; align-items: center; justify-content: center; }
   .evb { all: unset; cursor: pointer; font-size: 14px; min-width: 26px; height: 22px; text-align: center; border-radius: 7px; border: 1px dashed var(--line); color: var(--mut); }
   .evb.on { border-style: solid; background: var(--panel2); color: var(--txt); }
-  .tag { font-style: normal; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 6px; background: #26324f; color: var(--txt); }
+  .tag { font-style: normal; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 6px; background: var(--line); color: var(--txt); }
   .tag.best { background: #14532d; color: #bbf7d0; }
-  .tag.taken { background: var(--acc); color: #0b1020; }
+  .tag.taken { background: var(--acc); color: #fff; }
   /* narrow cards: 3 columns of big targets; wide cards: two rows of 9 */
   .types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
   @media (min-width: 700px) { .types { grid-template-columns: repeat(9, minmax(0, 1fr)); } .tb { height: auto !important; aspect-ratio: 1; } }
@@ -114,10 +114,10 @@
   .btns { display: flex; flex-direction: column; gap: 3px; }
   .mini { all: unset; cursor: pointer; box-sizing: border-box; text-align: center; min-height: 28px; display: flex; align-items: center; justify-content: center; padding: 0 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); font-size: 11px; font-weight: 700; color: var(--txt); }
   .take { all: unset; cursor: pointer; box-sizing: border-box; text-align: center; min-height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); font-size: 13px; font-weight: 700; color: var(--txt); }
-  .take.pri { background: var(--acc); color: #0b1020; border-color: transparent; }
+  .take.pri { background: var(--acc); color: #fff; border-color: transparent; }
   .lk { display: flex; align-items: center; gap: 2px; justify-content: center; }
   .lk .up { font-size: 11px; color: var(--mut); margin-right: 1px; }
-  .lk button { all: unset; cursor: pointer; box-sizing: border-box; width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--mut); background: #0f1626; }
+  .lk button { all: unset; cursor: pointer; box-sizing: border-box; width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--mut); background: var(--deep); }
   .lk button.xr { width: 24px; }
-  .lk button.on { background: var(--acc); color: #0b1020; border-color: transparent; }
+  .lk button.on { background: var(--acc); color: #fff; border-color: transparent; }
 </style>

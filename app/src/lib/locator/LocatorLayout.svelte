@@ -112,13 +112,13 @@
   /* buttons: colour-themed, no glow */
   :global(.view.wb .seg) { gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; display: inline-flex; }
   :global(.view.wb .seg button) { border: 0; border-radius: 12px; padding: 8px 14px; font-weight: 800; box-shadow: none; }
-  :global(.view.wb .seg button.on) { background: var(--acc); color: #0b1020; box-shadow: none; }
+  :global(.view.wb .seg button.on) { background: var(--acc); color: #fff; box-shadow: none; }
   :global(.view.wb .tabs) { gap: 5px; }
   :global(.view.wb .tabs .chip) { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; }
   :global(.view.wb .tabs .chip b) { background: rgba(255, 255, 255, .09); color: var(--mut); border-radius: 999px; padding: 0 6px; font-size: 10px; line-height: 16px; margin-left: 6px; }
-  :global(.view.wb .tabs .chip.lit) { border-color: #ffb300; }
-  :global(.view.wb .tabs .chip.lit b) { background: #ffb300; color: #1a1405; }
-  :global(.view.wb .tabs .chip.on) { background: var(--acc); color: #0b1020; border-color: transparent; }
+  :global(.view.wb .tabs .chip.lit) { border-color: var(--gold); }
+  :global(.view.wb .tabs .chip.lit b) { background: var(--gold); color: #1a1405; }
+  :global(.view.wb .tabs .chip.on) { background: var(--acc); color: #fff; border-color: transparent; }
   :global(.view.wb .tabs .chip.on b) { background: rgba(0, 0, 0, .18); color: #0b1020; }
   :global(.view .stack > .card h3), :global(.view .side .card h3) { margin: 0 0 8px; font-size: 15px; }
   :global(.view .hit) { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 12px; }

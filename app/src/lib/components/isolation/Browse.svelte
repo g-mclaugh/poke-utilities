@@ -47,10 +47,10 @@
 
 <style>
   .tbtn { border: 0; background: none; padding: 0; margin: 2px; cursor: pointer; border-radius: 999px; }
-  .tbtn.on { outline: 2px solid #fbbf24; }
+  .tbtn.on { outline: 2px solid var(--gold); }
   .bt { display: flex; gap: 8px; align-items: center; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; margin: 4px 0; background: var(--panel2); cursor: pointer; }
   .bt:hover { border-color: var(--gold); }
   .bt :global(img) { width: 40px; height: 40px; flex: none; }
   .meta { min-width: 0; flex: 1; font-size: 12px; }
-  .more { width: 100%; margin: 6px 0; padding: 7px; border: 1px solid var(--line); background: #1e2540; color: var(--txt); border-radius: 8px; cursor: pointer; }
+  .more { width: 100%; margin: 6px 0; padding: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--txt); border-radius: 8px; cursor: pointer; }
 </style>

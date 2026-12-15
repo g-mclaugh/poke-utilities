@@ -99,7 +99,7 @@
   .lgb { display: flex; gap: 6px; align-items: center; }
   .evb { font-size: 11px; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--mut); }
   .add { margin: 8px 0; }
-  .addb { background: #3b4a7a; border-color: #5b6cff; }
+  .addb { background: var(--line2); border-color: var(--acc); }
   .note { font-size: 12px; color: var(--mut); margin: 6px 0; }
   @media (max-width: 640px) { .panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 78vh; max-height: 78dvh; padding-bottom: env(safe-area-inset-bottom); } .hero :global(.spr) { --s: 104px !important; } }
 </style>

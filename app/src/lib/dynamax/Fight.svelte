@@ -252,10 +252,10 @@
   .shock small { font-size: 11px; opacity: 0.85; }
   .shock:active { filter: brightness(1.25); }
   .step { margin-top: 12px; font-weight: 700; font-size: 13px; display: flex; gap: 6px; align-items: center; }
-  .step .n { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: #0b1020; align-items: center; justify-content: center; font-size: 12px; }
+  .step .n { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--acc); color: #fff; align-items: center; justify-content: center; font-size: 12px; }
   .who { margin-top: 6px; gap: 4px; }
   .moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
-  .mv { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 72px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: #121a2c; color: var(--txt); font: inherit; text-align: left; cursor: pointer; }
+  .mv { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 72px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--deep); color: var(--txt); font: inherit; text-align: left; cursor: pointer; }
   .mv.pick { border-color: #2f7d4f; }
   .mv.sel { border-color: #34d399; background: #12301f; box-shadow: 0 0 0 2px #34d399 inset; }
   .mv.out { opacity: 0.45; }
@@ -273,10 +273,10 @@
   .recap { font-size: 12px; font-weight: 600; opacity: 0.8; }
   .acts { margin-top: 10px; }
   .won { flex: 1; }
-  .lose { width: 100%; margin-top: 8px; color: #fca5a5; border-color: #7f1d1d; }
-  .lose.arm { background: #7f1d1d; color: #fff; }
+  .lose { width: 100%; margin-top: 8px; color: #fca5a5; border-color: var(--bad-line); }
+  .lose.arm { background: var(--bad-line); color: #fff; }
   .claim { margin-top: 10px; }
-  .mates { margin-top: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: #121a2c; font-size: 13px; line-height: 1.5; }
+  .mates { margin-top: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--deep); font-size: 13px; line-height: 1.5; }
   .more { margin-top: 12px; }
   .more summary { cursor: pointer; color: var(--mut); font-size: 13px; }
   .th { margin: 5px 0; }

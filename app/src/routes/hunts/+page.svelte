@@ -68,7 +68,7 @@
 <svelte:head><title>Hunt tracker · PokéUtilities</title></svelte:head>
 
 <div class="page">
-  <h1 style="font-size:20px">Hunt tracker</h1>
+  <h1>Hunt tracker</h1>
   <div class="note">Count your encounters, see how lucky or unlucky you've been, and log the shiny to <a href={resolve('/collection', {})}>My collection</a> when you find it. Hunts are stored <b>only in this browser</b>.</div>
 
   <div class="strip">
@@ -157,19 +157,19 @@
   .form input[type='text'] { width: 100%; }
   .sl { display: grid; gap: 2px; margin-top: 6px; }
   .sug { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 0; background: transparent; color: var(--txt); cursor: pointer; text-align: left; font: inherit; border-radius: 8px; }
-  .sug:hover { background: #2a3555; }
+  .sug:hover { background: var(--hover); }
   .who { display: flex; align-items: center; gap: 8px; }
   .lnk { background: none; border: 0; color: var(--acc); cursor: pointer; text-decoration: underline; font: inherit; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
-  .prim { background: var(--acc); color: #0b1020; border-color: transparent; font-weight: 700; }
-  .gold { background: linear-gradient(135deg, #f59e0b, #facc15); color: #1b1400; border-color: transparent; font-weight: 700; }
+  .prim { background: var(--acc); color: #fff; border-color: transparent; font-weight: 700; }
+  .gold { background: linear-gradient(135deg, #f59e0b, var(--gold)); color: #1b1400; border-color: transparent; font-weight: 700; }
   .top { display: flex; align-items: center; gap: 12px; }
   .who2 { flex: 1; min-width: 0; }
   .nm { font-size: 17px; }
   .cnt { text-align: right; display: grid; }
   .cnt b { font-size: 30px; color: var(--gold); line-height: 1; }
-  .bar { height: 8px; background: #10192e; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0 4px; }
-  .bar span { display: block; height: 100%; background: linear-gradient(90deg, #7c9cff, #facc15); }
+  .bar { height: 8px; background: var(--deep); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0 4px; }
+  .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--gold)); }
   .set { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--mut); font-size: 12px; }
   .set input { width: 90px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; }
   .nt { margin-top: 10px; width: 100%; }

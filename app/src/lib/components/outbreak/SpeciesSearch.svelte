@@ -30,6 +30,6 @@
   input { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); }
   .list { position: absolute; z-index: 1000; left: 0; right: 0; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; max-height: 380px; overflow: auto; }
   .sug { display: flex; align-items: center; gap: 8px; padding: 4px 8px; cursor: pointer; }
-  .sug:hover { background: #2a3555; }
+  .sug:hover { background: var(--hover); }
   small { color: var(--mut); margin-left: auto; }
 </style>
