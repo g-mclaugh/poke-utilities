@@ -221,6 +221,7 @@
           <b class="nm">{m.nickname || m.species}{#if m.gender && m.gender !== 'N'} <span class="g {m.gender}">{SYM[m.gender]}</span>{/if}</b>
           {#if m.nickname}<small>{m.species}{m.form ? ` · form ${m.form}` : ''}</small>{/if}
           <span class="meta">{where(m) === HOME ? '' : where(m)}{#if m.game}{where(m) === HOME ? '' : ' · '}{m.game}{/if}</span>
+          {#if m.nature || m.ability}<span class="meta">{[m.nature, m.ability].filter(Boolean).join(' · ')}</span>{/if}
           {#if m.tag || m.event}<span class="badges">{#if m.tag}<span class="tg">{m.tag}</span>{/if}{#if m.event}<span class="ev">Event</span>{/if}</span>{/if}
         </div>
       {/each}

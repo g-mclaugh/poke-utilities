@@ -38,6 +38,8 @@
   mon.level ??= null; mon.nature ??= ''; mon.ability ??= '';
   if (!mon.ivs || mon.ivs.length !== 6) mon.ivs = [null, null, null, null, null, null];
   mon.moves = [...(mon.moves ?? []), '', '', '', ''].slice(0, 4);
+  let battle = $state<{ abilities: string[]; moves: string[] }>({ abilities: [], moves: [] });
+  $effect(() => { loadJSON<typeof battle>('data/dex_battle.json').then((d) => (battle = d)).catch(() => {}); });
   const ivSet = (v: number | null) => (mon.ivs = mon.ivs!.map(() => v));
   const hasBattle = $derived(!!(mon.level || mon.nature || mon.ability || mon.ivs?.some((v) => v != null) || mon.moves?.some(Boolean)));
   const ivNum = (i: number, e: Event) => { const t = (e.currentTarget as HTMLInputElement).value; const n = t === '' ? null : Math.max(0, Math.min(31, Math.round(+t))); mon.ivs = mon.ivs!.map((x, j) => (j === i ? n : x)); };
@@ -88,12 +90,12 @@
             <label class="fld">Level<input type="number" inputmode="numeric" min="1" max="100" placeholder="1–100" value={mon.level ?? ''} oninput={(e) => { const t = e.currentTarget.value; mon.level = t === '' ? null : Math.max(1, Math.min(100, Math.round(+t))); }} /></label>
             <div class="fld">Nature{#if mon.nature}<small> ({natureHint(mon.nature)})</small>{/if}<Combo bind:value={mon.nature} groups={[{ items: NATURE_LIST }]} label="Nature" empty="—" /></div>
           </div>
-          <label class="fld">Ability<input type="text" bind:value={mon.ability} maxlength="30" placeholder="e.g. Intimidate" autocomplete="off" /></label>
+          <div class="fld">Ability<Combo bind:value={mon.ability} groups={[{ items: battle.abilities }]} label="Ability" empty="—" /></div>
           <div class="fld">IVs <small>(0–31)</small> <button type="button" class="lnk" onclick={() => ivSet(31)}>all 31</button> <button type="button" class="lnk" onclick={() => ivSet(null)}>clear</button>
             <div class="ivs">{#each IV_LABELS as l, i (l)}<label>{l}<input type="number" inputmode="numeric" min="0" max="31" value={mon.ivs![i] ?? ''} oninput={(e) => ivNum(i, e)} /></label>{/each}</div>
           </div>
           <div class="fld">Moves
-            <div class="two">{#each [0, 1, 2, 3] as i (i)}<input type="text" bind:value={mon.moves![i]} maxlength="30" placeholder="Move {i + 1}" aria-label="Move {i + 1}" autocomplete="off" />{/each}</div>
+            <div class="two">{#each [0, 1, 2, 3] as i (i)}<Combo bind:value={mon.moves![i]} groups={[{ items: battle.moves }]} label="Move {i + 1}" empty="Move {i + 1}" />{/each}</div>
           </div>
         </details>
         <details class="fld rbx"><summary>Ribbons{mon.ribbons.length ? ` (${mon.ribbons.length} selected)` : ''}</summary>

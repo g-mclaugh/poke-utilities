@@ -18,7 +18,10 @@
     if (n) for (const g of out) g.items = [...g.items.filter((i) => plain(i).startsWith(n)), ...g.items.filter((i) => !plain(i).startsWith(n))];
     return out;
   });
-  const flat = $derived([...(q.trim() ? [] : ['']), ...shown.flatMap((g) => g.items)]);
+  const CAP = 120;
+  const capped = $derived(shown.map((g) => ({ ...g })).reduce((a, g) => { const left = CAP - a.n; if (left > 0) { a.out.push({ ...g, items: g.items.slice(0, left) }); a.n += Math.min(left, g.items.length); } return a; }, { out: [] as typeof shown, n: 0 }).out);
+  const total = $derived(shown.reduce((n, g) => n + g.items.length, 0));
+  const flat = $derived([...(q.trim() ? [] : ['']), ...capped.flatMap((g) => g.items)]);
   const idx = (item: string) => flat.indexOf(item);
   const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
   function show(text = '') {
@@ -54,7 +57,7 @@
       <input bind:this={search} bind:value={q} type="text" class="find" placeholder="Type to narrow the list" aria-label="Narrow the list" autocomplete="off" autocapitalize="off" spellcheck="false" oninput={() => (at = 0)} onkeydown={key} />
       <ul role="listbox" bind:this={box} aria-label={label || undefined}>
         {#if !q.trim()}<li role="option" aria-selected={!value} class:hi={at === 0} data-at={0} onmousedown={(e) => { e.preventDefault(); pick(''); }} onmousemove={() => (at = 0)}><span class="none">{empty}</span></li>{/if}
-        {#each shown as g, gi (gi)}
+        {#each capped as g, gi (gi)}
           {#if g.label}<li class="gh" role="presentation">{g.label}</li>{/if}
           {#each g.items as b (b)}
             <li role="option" aria-selected={b === value} class:hi={idx(b) === at} data-at={idx(b)} onmousedown={(e) => { e.preventDefault(); pick(b); }} onmousemove={() => (at = idx(b))}>
@@ -62,6 +65,7 @@
             </li>
           {/each}
         {/each}
+        {#if total > CAP}<li class="gh" role="presentation">Showing {CAP} of {total}. Keep typing to narrow it.</li>{/if}
         {#if !flat.length}<li class="gh" role="presentation">Nothing matches “{q}”</li>{/if}
       </ul>
     </div>
