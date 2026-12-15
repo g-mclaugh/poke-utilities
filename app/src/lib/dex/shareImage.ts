@@ -45,8 +45,41 @@ const loadImg = (url: string) => new Promise<HTMLImageElement>((res, rej) => { c
 const fmt = (n: number) => n.toLocaleString('en-US');
 function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 
-export async function renderShare(dex: Dex, trainer = ''): Promise<HTMLCanvasElement> {
-  const m = dex.model!, { title, subtitle, list } = shareInfo(dex, trainer);
+export type ShareStyle = 'simple' | 'advanced';
+
+/** The at-a-glance card: ball, name, one big number, a bar, and three counts. No Pokémon grid. */
+function renderSimple(dex: Dex, info: ShareInfo): HTMLCanvasElement {
+  const { title, subtitle, list } = info, c = dex.counts(list), n = Math.max(list.length, 1), home = dex.scope === 'home';
+  const pct = c.total ? Math.round((c.caught / c.total) * 1000) / 10 : 0, SW = 1080, SH = 540;
+  const cv = document.createElement('canvas'); cv.width = SW; cv.height = SH;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = C.bg; g.fillRect(0, 0, SW, SH);
+  g.fillStyle = C.panel; rr(g, 24, 24, SW - 48, SH - 48, 28); g.fill();
+  ball(g, 140, 150, 80, ballFor(pct));
+  const tx = 260;
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  g.fillStyle = C.txt; g.font = `800 46px ${FONT}`; g.fillText((dex.kind === 'shiny' ? '✨ ' : '') + title, tx, 140, SW - tx - 60);
+  g.fillStyle = C.mut; g.font = `500 26px ${FONT}`; g.fillText(subtitle, tx, 182, SW - tx - 60);
+  g.fillStyle = C.gold; g.font = `800 120px ${FONT}`; g.fillText(`${pct % 1 ? pct.toFixed(1) : pct}%`, 70, 350);
+  const pw = g.measureText(`${pct % 1 ? pct.toFixed(1) : pct}%`).width;
+  g.fillStyle = C.txt; g.font = `700 40px ${FONT}`; g.fillText(`${fmt(c.caught)} / ${fmt(c.total)}`, 70 + pw + 36, 332);
+  g.fillStyle = C.mut; g.font = `500 24px ${FONT}`; g.fillText('collected', 70 + pw + 36, 364);
+  const bx = 70, by = 392, bw = SW - 140, bh = 22;
+  g.fillStyle = C.bg; rr(g, bx, by, bw, bh, 11); g.fill();
+  g.save(); rr(g, bx, by, bw, bh, 11); g.clip();
+  let x = bx;
+  for (const [v, col] of [[c.have, C.gold], [c.game, C.teal], [c.evo, C.evo]] as const) { const w = (v / n) * bw; g.fillStyle = col; g.fillRect(x, by, w, bh); x += w; }
+  g.restore();
+  g.font = `600 24px ${FONT}`; g.fillStyle = C.mut;
+  g.fillText(`${fmt(c.miss)} to go`, bx, 460);
+  g.textAlign = 'right'; g.font = `500 20px ${FONT}`; g.fillText('PokéUtilities', SW - 70, 460); g.textAlign = 'left';
+  void home;
+  return cv;
+}
+
+export async function renderShare(dex: Dex, trainer = '', style: ShareStyle = 'simple'): Promise<HTMLCanvasElement> {
+  const m = dex.model!, info = shareInfo(dex, trainer), { title, subtitle, list } = info;
+  if (style === 'simple') return renderSimple(dex, info);
   const sheet = await loadImg(asset(dex.kind === 'reg' ? 'dex-sprites/sprites-regular.webp' : 'dex-sprites/sprites-shiny.webp'));
   const c = dex.counts(list), n = Math.max(list.length, 1), home = dex.scope === 'home';
   // the cell size that makes the grid roughly as tall as it is wide, within sensible limits

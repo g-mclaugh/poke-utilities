@@ -2,12 +2,14 @@
   import { onMount } from 'svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import { trainerName } from '#lib/collection/store';
+  import { persisted } from '#lib/persist';
   import { toast } from '#lib/toast';
   import { renderShare, shareInfo, shareFileName, toBlob } from './shareImage';
   import type { Dex } from './dex.svelte';
   /** Makes a picture of the open dex that can be copied, saved, or sent on through the phone's share sheet. */
   let { dex, onclose }: { dex: Dex; onclose: () => void } = $props();
   const info = $derived(shareInfo(dex, $trainerName));
+  const style = persisted<'simple' | 'advanced'>('sv_share_style', 'simple', (r) => (JSON.parse(r) === 'advanced' ? 'advanced' : 'simple'));
   let blob = $state.raw<Promise<Blob> | null>(null);
   let url = $state('');
   let error = $state('');
@@ -16,12 +18,12 @@
   let mounted = false, seq = 0;
   /** draw (again) whenever the name changes, a moment after typing stops */
   function draw() {
-    const my = ++seq, p = renderShare(dex, $trainerName).then(toBlob);
+    const my = ++seq, p = renderShare(dex, $trainerName, $style).then(toBlob);
     blob = p; error = '';
     p.then((b) => { if (my !== seq) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); }).catch((e) => (error = String(e?.message ?? e)));
   }
   let timer: ReturnType<typeof setTimeout>;
-  $effect(() => { void $trainerName; clearTimeout(timer); timer = setTimeout(draw, mounted ? 400 : 0); mounted = true; return () => clearTimeout(timer); });
+  $effect(() => { void [$trainerName, $style]; clearTimeout(timer); timer = setTimeout(draw, mounted ? 400 : 0); mounted = true; return () => clearTimeout(timer); });
   onMount(() => () => { seq++; if (url) URL.revokeObjectURL(url); });
   const canShare = $derived(typeof navigator.canShare === 'function' && typeof navigator.share === 'function');
   async function copy() {
@@ -46,7 +48,11 @@
 
 <Dialog title="Share this dex" {onclose} width={760}>
   <h2>Share this dex</h2>
-  <p class="note">A picture of <b>{info.title}</b> ({info.subtitle}). Pick a region or game in the tiles first to share only that part.</p>
+  <p class="note">A picture of <b>{info.title}</b> ({info.subtitle}). Simple is a quick progress card; Advanced shows every Pokémon. Pick a region or game in the tiles first to share only that part.</p>
+  <div class="seg" role="group" aria-label="Picture style">
+    <button type="button" class:on={$style === 'simple'} onclick={() => ($style = 'simple')}>Simple</button>
+    <button type="button" class:on={$style === 'advanced'} onclick={() => ($style = 'advanced')}>Advanced</button>
+  </div>
   <label class="nm">Your name on the picture (optional)
     <input type="text" maxlength="40" placeholder="Trainer name" autocomplete="nickname" bind:value={$trainerName} />
   </label>
