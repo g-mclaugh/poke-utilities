@@ -7,10 +7,10 @@
   $effect(() => { const m = page.url.searchParams.get('mon'); if (m) goto(resolve('/isolation', {}) + '?mon=' + encodeURIComponent(m), { replaceState: true }); });
 </script>
 
-<svelte:head><title>Shiny Utilities</title></svelte:head>
+<svelte:head><title>PokéUtilities</title></svelte:head>
 <div class="page">
-  <h1 style="font-size:22px">Shiny Utilities</h1>
-  <div class="sub">Shiny hunting tools for every game. Your data stays in this browser.</div>
+  <h1 style="font-size:22px">PokéUtilities</h1>
+  <div class="sub">Your collection first, plus shiny-hunting tools for every game. Your data stays in this browser.</div>
   {#each NAV as g (g.id)}
     <h2 class="hgrp">{g.name}</h2>
     <div class="tiles">

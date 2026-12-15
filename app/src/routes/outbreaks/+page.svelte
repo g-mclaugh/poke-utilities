@@ -46,7 +46,7 @@
   }
 </script>
 
-<svelte:head><title>Outbreak Finder · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Outbreak Finder · PokéUtilities</title></svelte:head>
 
 <div class="grid">
   <aside>

@@ -134,7 +134,7 @@
   {#snippet credits()}
     Map image (Game Freak / The Pokémon Company) and outbreak species lists and shiny rates: <a href="https://www.serebii.net/legendsarceus/" target="_blank" rel="noopener">Serebii.net</a>.
     Outbreak mechanics: <a href="https://bulbapedia.bulbagarden.net/wiki/Mass_outbreak" target="_blank" rel="noopener">Bulbapedia</a>.
-    Level ranges: the altissimo1 Supplementary Series. Thanks to all three and to the community members who tested these mechanics. Shiny odds on this page are calculated by Shiny Utilities and checked against the published figures.
+    Level ranges: the altissimo1 Supplementary Series. Thanks to all three and to the community members who tested these mechanics. Shiny odds on this page are calculated by PokéUtilities and checked against the published figures.
   {/snippet}
 </LocatorLayout>
 

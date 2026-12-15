@@ -65,7 +65,7 @@
   function del(h: Hunt) { if (confirm(`Delete the ${h.species} hunt and its count?`)) removeHunt(h.id); }
 </script>
 
-<svelte:head><title>Hunt tracker · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Hunt tracker · PokéUtilities</title></svelte:head>
 
 <div class="page">
   <h1 style="font-size:20px">Hunt tracker</h1>

@@ -28,7 +28,7 @@
   }
 </script>
 
-<svelte:head><title>Locator · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Locator · PokéUtilities</title></svelte:head>
 
 <div class="page" class:wide={choice.game === 'sv'}>
   <h1 style="font-size:20px">Locator <span class="tag">where each Pokémon can be found, on the map</span></h1>

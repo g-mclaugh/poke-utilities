@@ -66,7 +66,7 @@
   const fmtHours = (n: number) => (n > 0 ? (1 / n).toFixed(1) : '–');
 </script>
 
-<svelte:head><title>Catch combo · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Catch combo · PokéUtilities</title></svelte:head>
 
 <div class="page">
   <h1 style="font-size:20px">Catch combo <span class="tag">Let's Go, Pikachu! / Eevee!</span></h1>

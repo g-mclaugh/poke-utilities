@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-  <title>Moved to the Locator · Shiny Utilities</title>
+  <title>Moved to the Locator · PokéUtilities</title>
   <meta http-equiv="refresh" content="0; url={to}" />
 </svelte:head>
 

@@ -26,7 +26,7 @@
   const chanceAt = $derived([100, 500, 1000, 2500, 5000, 10000].map((n) => ({ n, c: cumulative(n, o.p) })));
 </script>
 
-<svelte:head><title>Odds calculator · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Odds calculator · PokéUtilities</title></svelte:head>
 
 <div class="page">
   <h1 style="font-size:20px">Odds calculator</h1>

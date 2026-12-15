@@ -11,7 +11,7 @@
   const atMax = $derived($radar.chain >= RADAR_MAX_CHAIN);
 </script>
 
-<svelte:head><title>Poké Radar chain · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Poké Radar chain · PokéUtilities</title></svelte:head>
 
 <div class="page">
   <h1 style="font-size:20px">Poké Radar chain <span class="tag">Brilliant Diamond / Shining Pearl</span></h1>

@@ -111,7 +111,7 @@
   }
 </script>
 
-<svelte:head><title>My collection · Shiny Utilities</title></svelte:head>
+<svelte:head><title>My collection · PokéUtilities</title></svelte:head>
 
 <div class="page">
   <h1 style="font-size:20px">My collection</h1>

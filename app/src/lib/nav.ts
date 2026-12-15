@@ -3,9 +3,9 @@ export type NavLink = { path: string; label: string; game?: string; note: string
 export type NavGroup = { id: string; name: string; links: NavLink[] };
 
 export const NAV: NavGroup[] = [
-  { id: 'mine', name: 'My stuff', links: [
+  { id: 'mine', name: 'Collection', links: [
+    { path: '/collection', label: 'My collection', note: 'Your shinies, all in one place: your showcase: duplicates, events, nicknames and anything outside the dex.' },
     { path: '/dex', label: 'My dex', note: 'Track the shinies you own so the other tools can prioritise what you still need.' },
-    { path: '/collection', label: 'My collection', note: 'Your own showcase: duplicates, events, nicknames and anything outside the dex.' },
     { path: '/hunts', label: 'Hunt tracker', note: 'Count encounters, see how lucky you have been, and log the shiny when you find it.' },
     { path: '/backup', label: 'Backup', note: 'Save or restore all of your data from this browser.' }
   ] },

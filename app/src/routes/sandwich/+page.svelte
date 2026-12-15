@@ -83,7 +83,7 @@
   const typeOf = (n: string) => n[0].toUpperCase() + n.slice(1);
 </script>
 
-<svelte:head><title>Sandwich builder · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Sandwich builder · PokéUtilities</title></svelte:head>
 
 <div class="page">
   <h1 style="font-size:20px">Sandwich builder <span class="tag">Scarlet / Violet</span></h1>

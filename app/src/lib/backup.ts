@@ -67,7 +67,7 @@ export function parseBackup(text: string): { ok: true; file: BackupFile } | { ok
   let j: unknown;
   try { j = JSON.parse(text); } catch { return { ok: false, error: 'That file is not a backup (it is not valid JSON).' }; }
   const o = j as Partial<BackupFile> | null;
-  if (!o || typeof o !== 'object' || o.app !== BACKUP_APP) return { ok: false, error: 'That does not look like a Shiny Utilities backup.' };
+  if (!o || typeof o !== 'object' || o.app !== BACKUP_APP) return { ok: false, error: 'That does not look like a PokéUtilities backup.' };
   if (typeof o.format !== 'number' || o.format > BACKUP_FORMAT) return { ok: false, error: 'That backup was made by a newer version of the site. Reload the page to get the latest version and try again.' };
   if (!o.keys || typeof o.keys !== 'object' || Array.isArray(o.keys)) return { ok: false, error: 'The backup has no data in it.' };
   const entries = Object.entries(o.keys);

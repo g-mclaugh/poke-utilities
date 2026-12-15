@@ -44,7 +44,7 @@
   const num = (e: Event) => Math.max(0, +(e.currentTarget as HTMLInputElement).value || 0);
 </script>
 
-<svelte:head><title>Breeding planner · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Breeding planner · PokéUtilities</title></svelte:head>
 
 <div class="page">
   <h1 style="font-size:20px">Breeding planner</h1>

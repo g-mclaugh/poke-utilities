@@ -26,7 +26,7 @@
   }
 </script>
 
-<svelte:head><title>Dynamax Adventures · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Dynamax Adventures · PokéUtilities</title></svelte:head>
 <div class="page">
   {#if !started}
     <h1 style="font-size:20px">Dynamax Adventures <span class="tag">what to pick, use, claim and take</span></h1>

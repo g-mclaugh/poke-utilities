@@ -63,7 +63,7 @@
   const atRiskHas = $derived(hasContent(atRisk));
 </script>
 
-<svelte:head><title>Backup · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Backup · PokéUtilities</title></svelte:head>
 <svelte:window onfocus={refresh} />
 
 <div class="page">

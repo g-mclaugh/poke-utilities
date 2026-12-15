@@ -42,7 +42,7 @@
   const none = $derived(ctl?.out ? ctl.out.results.filter((r) => r.present).length : 0);
 </script>
 
-<svelte:head><title>Isolation hunter · Shiny Utilities</title></svelte:head>
+<svelte:head><title>Isolation hunter · PokéUtilities</title></svelte:head>
 
 <div class="grid">
   <aside>

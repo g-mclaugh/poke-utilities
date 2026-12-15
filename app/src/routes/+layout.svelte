@@ -16,7 +16,7 @@
   let barH = $state(52);
   $effect(() => { document.documentElement.style.setProperty('--topbar-h', `${barH}px`); });
   /** desktop: these stay visible as plain links, the rest of each group sits behind its dropdown */
-  const PINNED = ['/dex', '/collection', '/hunts'];
+  const PINNED = ['/collection', '/dex', '/hunts'];
   /** which desktop dropdown is open */
   let drop = $state<string | null>(null);
   /** on a phone the links sit behind a Menu button so the sticky bar stays one line tall */
@@ -29,7 +29,7 @@
 
 <div class="shell">
   <header class="topbar" bind:offsetHeight={barH}>
-    <a class="brand" href={resolve('/', {})}>✨ Shiny Utilities</a>
+    <a class="brand" href={resolve('/', {})}>✨ PokéUtilities</a>
     <span class="sp mob"></span>
     <button type="button" class="chip menubtn" aria-expanded={menu} aria-controls="mainmenu" onclick={() => (menu = !menu)}>{menu ? '✕ Close' : '☰ Menu'}</button>
     <div class="menu" id="mainmenu" class:open={menu}>

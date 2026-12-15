@@ -20,7 +20,7 @@
   onMount(() => dex.init());
   // remember the settings whenever one changes
   $effect(() => { dex.saveUi(); });
-  $effect(() => { document.title = title + ' · Shiny Utilities'; });
+  $effect(() => { document.title = title + ' · PokéUtilities'; });
 
   let adding = $state<Mon | null>(null);
   let rules = $state(false);
