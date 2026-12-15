@@ -4,11 +4,17 @@
   import { gameOdds, resolveOdds, GAME_ODDS, type Method } from '#lib/oddsGames';
   import { oddsFor, fmtN } from '#lib/odds';
   import { TOOLS } from '#lib/gameTools';
+  import { GUIDE, GUIDE_SOURCE, EXTRA_GAMES } from '#lib/gameMethods';
   import { LOCATOR_GAMES } from '#lib/locator/games';
 
   const gid = $derived((page.params.id ?? '').replace(/\.html$/, ''));
   const g = $derived(gameOdds(gid));
-  const known = $derived(GAME_ODDS.some((x) => x.id === gid && x.id !== 'other'));
+  const extra = $derived(EXTRA_GAMES.find((x) => x.id === gid));
+  const inOdds = $derived(GAME_ODDS.some((x) => x.id === gid && x.id !== 'other'));
+  const known = $derived(inOdds || !!extra);
+  const guide = $derived(GUIDE[gid]);
+  const title = $derived(extra ? extra.label : g.label);
+  const era = $derived(extra ? extra.era : g.era);
   const loc = $derived(LOCATOR_GAMES.find((x) => x.id === g.id));
   const tools = $derived(TOOLS[g.id] ?? []);
 
@@ -21,13 +27,22 @@
   };
 </script>
 
-<svelte:head><title>{g.label} shiny hunting · PokéUtilities</title></svelte:head>
+<svelte:head><title>{title} shiny hunting · PokéUtilities</title></svelte:head>
 <div class="page wide">
   <a class="back" href={resolve('/games', {})}>← All games</a>
-  <p class="eyebrow">{g.era}</p>
-  <h1>{g.label}</h1>
+  <p class="eyebrow">{era}</p>
+  <h1>{title}</h1>
   {#if !known}<p class="lede">That game isn't in the list. <a href={resolve('/games', {})}>See all games</a>.</p>
   {:else}
+  {#if guide}
+  <h2>All hunting methods</h2>
+  <section class="meth"><table><thead><tr><th>Method</th>{#each guide.cols as c}<th class="r">{c}</th>{/each}</tr></thead>
+    <tbody>{#each guide.rows as r (r[0])}<tr>{#each r as cell, i}<td class:r={i > 0}>{cell}</td>{/each}</tr>{/each}</tbody></table>
+    {#each guide.notes as n}<p>{n}</p>{/each}
+    <p class="src">"Base" means the game's normal odds. List from the community guide <a href={GUIDE_SOURCE} target="_blank" rel="noopener">These are all the hunting methods of every game</a> (r/pokemon), which links its own references.</p>
+  </section>
+  {/if}
+  {#if inOdds}
   <div class="facts">
     <div><b>1 in {g.denom.toLocaleString('en-US')}</b><span>base odds{g.estimate ? ' (community estimate)' : ''}</span></div>
     {#if g.charm}<div><b>+{g.charm} rolls</b><span>Shiny Charm</span></div>{/if}
@@ -35,7 +50,7 @@
   </div>
   {#if g.note}<p class="note">{g.note}</p>{/if}
 
-  <h2>Hunting methods</h2>
+  <h2>Odds by method</h2>
   <div class="meths">
     {#each g.methods as m (m.id)}
       <section class="meth">
@@ -52,11 +67,12 @@
     {/each}
   </div>
 
+  {/if}
   <h2>Tools for this game</h2>
   <div class="tools">
     {#each tools as t (t.path)}<a href={resolve(t.path as '/dex', {})}><b>{t.label}</b><span>{t.note}</span></a>{/each}
     {#if loc}<a href={resolve('/locator', {}) + '?game=' + g.id}><b>Locator</b><span>Where to find Pokémon in {loc.name}, on the map.</span></a>{/if}
-    <a href={resolve('/odds', {})}><b>Odds calculator</b><span>How likely you were to have found one by now.</span></a>
+    {#if inOdds}<a href={resolve('/odds', {})}><b>Odds calculator</b><span>How likely you were to have found one by now.</span></a>{/if}
     {#if g.methods.some((m) => m.uses.includes('masuda'))}<a href={resolve('/breeding', {})}><b>Breeding planner</b><span>Eggs needed for a shiny and how long that takes.</span></a>{/if}
     <a href={resolve('/hunts', {})}><b>Hunt tracker</b><span>Count encounters for a hunt in this game.</span></a>
   </div>
@@ -80,6 +96,7 @@
   table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
   th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); padding: 4px 6px; border-bottom: 1px solid var(--line); }
   td { padding: 6px; border-bottom: 1px solid rgba(255,255,255,.05); } .r { text-align: right; }
+  .src { font-size: 12px !important; } .src a { color: var(--acc); }
   .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
   .tools a { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 16px; background: var(--panel); color: var(--txt); text-decoration: none; }
   .tools a:hover { background: var(--panel2); } .tools span { color: var(--mut); font-size: 13px; line-height: 1.4; }

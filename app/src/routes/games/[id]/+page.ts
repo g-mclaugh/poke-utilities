@@ -1,3 +1,3 @@
-import { GAME_ODDS } from '#lib/oddsGames';
+import { GAME_LIST } from '#lib/gameTools';
 
-export const entries = () => GAME_ODDS.filter((g) => g.id !== 'other').map((g) => ({ id: g.id }));
+export const entries = () => GAME_LIST.flatMap((e) => e.games.map((g) => ({ id: g.id })));

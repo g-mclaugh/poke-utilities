@@ -7,7 +7,7 @@
   import Toasts from '#lib/components/Toasts.svelte';
   import { openPlanner } from '#lib/stores';
   import { NAV } from '#lib/nav';
-  import { GAME_ERAS } from '#lib/oddsGames';
+  import { GAME_LIST } from '#lib/gameTools';
   import { initDex, useDex } from '#lib/dex/stores';
   initDex();
   // Pages serves /outbreaks.html as a file, but the client router only knows /outbreaks
@@ -20,7 +20,7 @@
   const PINNED = ['/collection', '/dex', '/hunts', '/locator'];
   const PIN_LABEL: Record<string, string> = { '/collection': 'Collection', '/dex': 'Dex', '/hunts': 'Tracker', '/locator': 'Locator' };
   /** the Games dropdown: every game, newest first, in three columns */
-  const ERAS = GAME_ERAS.filter((e) => e.era !== 'Custom');
+  const ERAS = GAME_LIST;
   const COLS = [ERAS.slice(0, 2), ERAS.slice(2, 5), ERAS.slice(5)];
   /** which desktop dropdown is open */
   let drop = $state<string | null>(null);

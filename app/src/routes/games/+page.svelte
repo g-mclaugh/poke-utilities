@@ -1,8 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { GAME_ERAS } from '#lib/oddsGames';
-  import { TOOLS } from '#lib/gameTools';
-  const eras = GAME_ERAS.filter((e) => e.era !== 'Custom');
+  import { TOOLS, GAME_LIST as eras } from '#lib/gameTools';
+  import { GUIDE } from '#lib/gameMethods';
 </script>
 
 <svelte:head><title>Games · PokéUtilities</title></svelte:head>
@@ -16,8 +15,8 @@
       {#each e.games as g (g.id)}
         <a class="card" href={resolve(`/games/${g.id}` as '/games', {})}>
           <b>{g.label}</b>
-          <span class="o1">1 in {g.denom.toLocaleString('en-US')}{g.estimate ? ' (estimate)' : ''}</span>
-          <span class="ml">{g.methods.map((m) => m.label).join(' · ')}</span>
+          <span class="o1">{g.odds ? `1 in ${g.odds.toLocaleString('en-US')}${g.estimate ? ' (estimate)' : ''}` : 'No shinies of its own'}</span>
+          <span class="ml">{GUIDE[g.id] ? GUIDE[g.id].rows.length - 1 + ' hunting methods' : ''}</span>
           {#if TOOLS[g.id]?.length}<span class="has">{TOOLS[g.id].length} tool{TOOLS[g.id].length > 1 ? 's' : ''}</span>{/if}
         </a>
       {/each}
