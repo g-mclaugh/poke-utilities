@@ -121,7 +121,7 @@
       <p class="eyebrow">My collection</p>
       <h1>{#if $collection.length}<span class="big">{stats.total}</span> Pokémon{:else}Your Pokémon, all in one place{/if}</h1>
       {#if $collection.length}
-        <p class="sub2">{stats.species} species{stats.shiny ? ` · ✨ ${stats.shiny} shiny` : ''}{stats.fav ? ` · ${stats.fav} favourite${stats.fav === 1 ? '' : 's'}` : ''}</p>
+        <p class="sub2">{stats.species} species{stats.shiny ? ` · ✨ ${stats.shiny} shiny` : ''}{stats.fav ? ` · ${stats.fav} favorite${stats.fav === 1 ? '' : 's'}` : ''}</p>
       {:else}
         <p class="sub2">Keep duplicates, events, nicknames and anything outside the official dex. Stored only in this browser, so back it up now and then.</p>
       {/if}
@@ -146,7 +146,7 @@
       <button type="button" class="pill" class:on={!kindF && !favOnly} onclick={() => { kindF = ''; favOnly = false; }}>All</button>
       <button type="button" class="pill" class:on={kindF === 'reg'} onclick={() => { kindF = kindF === 'reg' ? '' : 'reg'; }}>Regular</button>
       <button type="button" class="pill" class:on={kindF === 'shiny'} onclick={() => { kindF = kindF === 'shiny' ? '' : 'shiny'; }}>✨ Shiny</button>
-      <button type="button" class="pill" class:on={favOnly} onclick={() => (favOnly = !favOnly)}>★ Favourites</button>
+      <button type="button" class="pill" class:on={favOnly} onclick={() => (favOnly = !favOnly)}>★ Favorites</button>
     </div>
     <span class="grow"></span>
     <button class="pill" class:on={more || !!(gameF || locF || group || sort !== 'dex')} onclick={() => (more = !more)} aria-expanded={more}>Sort &amp; filter</button>

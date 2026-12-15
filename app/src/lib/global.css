@@ -91,7 +91,7 @@ a.serebii{display:inline-block;margin-top:4px;font-size:12px;color:#7dd3fc}a.ser
 .dexsw .sw{width:28px;height:16px;border-radius:999px;background:var(--line2);position:relative;flex:none}
 .dexsw .sw:after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#9aa7cc;transition:.15s}
 .dexsw.on{border-color:var(--gold);color:var(--txt)}.dexsw.on .sw{background:var(--gold)}.dexsw.on .sw:after{left:14px;background:#fff}
-/* Game-version tags: each game always has its own colour. */
+/* Game-version tags: each game always has its own color. */
 .vtag{display:inline-block;font-size:10px;font-weight:700;border:1px solid currentColor;border-radius:6px;padding:0 5px;margin-left:4px;line-height:1.5;white-space:nowrap}
 .vtag.pikachu{color:var(--gold);background:rgba(250,204,21,.12)}
 .vtag.eevee{color:#d98a4a;background:rgba(217,138,74,.14)}
@@ -178,7 +178,7 @@ a,button,select,summary,label,input[type=checkbox],input[type=radio]{touch-actio
 .ownmk{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--gold,var(--gold));color:#1a1300;font-size:11px;font-weight:800;line-height:1;vertical-align:middle;flex:none}
 
 
-/* ---- modern theme: flat solid colour, generous space, little boxing ---- */
+/* ---- modern theme: flat solid color, generous space, little boxing ---- */
 html{background:var(--bg)}
 body{background:radial-gradient(1000px 520px at 85% -10%,rgba(255,95,162,.14),transparent 60%),radial-gradient(900px 520px at 0% 0%,rgba(139,123,255,.18),transparent 60%),var(--bg);font-family:ui-rounded,"SF Pro Rounded","Segoe UI Variable","Segoe UI",system-ui,Roboto,sans-serif}
 .topbar{background:rgba(18,15,38,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.06)}

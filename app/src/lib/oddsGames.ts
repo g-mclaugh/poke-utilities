@@ -177,7 +177,7 @@ const games: Omit<GameOdds, 'boosts'>[] = [
   { id: 'oras', label: 'Omega Ruby / Alpha Sapphire', era: 'Generation 6', collectionGame: 'ORAS', denom: 4096, charm: 2, masuda: 5, methods: [WILD, EGG, FISHING, DEXNAV, HORDE] },
   {
     id: 'xy', label: 'X / Y', era: 'Generation 6', collectionGame: 'X/Y', denom: 4096, charm: 2, masuda: 5,
-    note: "The X/Y Poké Radar's chain odds have never been confirmed, so they aren't modelled. Use extra rolls if you want to estimate them.",
+    note: "The X/Y Poké Radar's chain odds have never been confirmed, so they aren't modeled. Use extra rolls if you want to estimate them.",
     methods: [WILD, EGG, FISHING, { id: 'safari', label: 'Friend Safari', uses: ['charm'], levels: [{ label: 'Friend Safari', rolls: 4 }] }, HORDE]
   },
   { id: 'b2w2', label: 'Black 2 / White 2', era: 'Generation 5', collectionGame: 'Other', denom: 8192, charm: 2, masuda: 5, methods: [WILD, EGG] },

@@ -1,4 +1,4 @@
-/** Version tags shared by every Locator view. The class matches a colour in global.css (.vtag.<cls>). */
+/** Version tags shared by every Locator view. The class matches a color in global.css (.vtag.<cls>). */
 export type VKey = 'sword' | 'shield' | 'pikachu' | 'eevee' | 'bd' | 'sp' | 'scarlet' | 'violet'
   | 'gold' | 'silver' | 'crystal' | 'ruby' | 'sapphire' | 'emerald' | 'firered' | 'leafgreen' | 'diamond' | 'pearl' | 'platinum'
   | 'heartgold' | 'soulsilver' | 'black' | 'white' | 'black2' | 'white2' | 'x' | 'y' | 'omegaruby' | 'alphasapphire'

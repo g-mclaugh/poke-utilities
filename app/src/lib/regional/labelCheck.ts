@@ -31,8 +31,8 @@ export const inside = (r: Rect, spec: SchematicSpec, m = 0.4) => r[0] >= m && r[
 export function labelProblems(spec: SchematicSpec): string[] {
   const out: string[] = [];
   const dots = spec.places.filter((p) => p.at);
-  const labelled = dots.filter((p) => !p.nolab);
-  const labs = labelled.map((p) => ({ p, r: labelRect(p) }));
+  const labeled = dots.filter((p) => !p.nolab);
+  const labs = labeled.map((p) => ({ p, r: labelRect(p) }));
   const nums = spec.places.map((p) => ({ p, r: routeNumRect(p) })).filter((x): x is { p: SchemPlace; r: Rect } => !!x.r);
   for (const { p, r } of labs) {
     if (!inside(r, spec)) out.push(`${p.name}: label leaves the map`);

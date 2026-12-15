@@ -3,7 +3,7 @@ import { oddsFor, type OddsInput } from '../odds';
 /**
  * Egg chance per check at the Day Care / Nursery, without and with the Oval Charm, by how the two parents relate.
  * Source: Bulbapedia, "Oval Charm" (it never raises the chance from zero). This applies to Sword/Shield and Brilliant Diamond/Shining Pearl.
- * Scarlet/Violet picnics have no such published table, so nothing here is modelled for them.
+ * Scarlet/Violet picnics have no such published table, so nothing here is modeled for them.
  */
 export interface Pairing { id: string; label: string; base: number; charm: number }
 export const PAIRINGS: Pairing[] = [
@@ -14,7 +14,7 @@ export const PAIRINGS: Pairing[] = [
 ];
 export const pairing = (id: string) => PAIRINGS.find((p) => p.id === id) ?? PAIRINGS[0];
 
-/** Games where the Oval Charm effect is sourced and modelled. */
+/** Games where the Oval Charm effect is sourced and modeled. */
 export const OVAL_MODELLED = ['swsh', 'bdsp'];
 export const ovalModelled = (game: string) => OVAL_MODELLED.includes(game);
 
@@ -23,7 +23,7 @@ export const ovalSpeedup = (pairId: string) => { const p = pairing(pairId); retu
 
 /**
  * Turn the rate the user measured into the rate that applies to their current setup.
- * Only where the Oval Charm is modelled and they measured with a different charm state than they have now.
+ * Only where the Oval Charm is modeled and they measured with a different charm state than they have now.
  */
 export function adjustRate(rate: number, o: { game: string; pair: string; measuredWithOval: boolean; haveOval: boolean }): number {
   if (!ovalModelled(o.game) || o.measuredWithOval === o.haveOval) return rate;

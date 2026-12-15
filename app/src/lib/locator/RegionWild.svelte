@@ -105,7 +105,7 @@
   {#snippet map()}
     {#if mapView}
       {@render mapView({ selected, lit, active, names: Object.fromEntries((data?.locs ?? []).map((l) => [l.id, l.name])), open })}
-      <div class="mut" style="margin-top:6px">{legend} Gold has your search; greyed ones have no wild Pokémon.{mapNote ? ` ${mapNote}` : ''}</div>
+      <div class="mut" style="margin-top:6px">{legend} Gold has your search; grayed ones have no wild Pokémon.{mapNote ? ` ${mapNote}` : ''}</div>
     {:else}
       <SchematicMap {spec} {selected} {lit} {active} absent={absentSet} onpick={open} />
       <div class="mut" style="margin-top:6px">{legend} Gold has your search; faded ones have no wild Pokémon.{hasAbsent ? ' Grey ones are not in this game.' : ''} Drawn by this site in the style of the in-game town map, not to scale.{mapNote ? ` ${mapNote}` : ''}</div>

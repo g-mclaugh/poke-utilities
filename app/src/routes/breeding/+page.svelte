@@ -31,7 +31,7 @@
   const o = $derived(oddsFor(eff));
   const hz = $derived(horizons(eff));
 
-  const modelled = $derived(ovalModelled(game));
+  const modeled = $derived(ovalModelled(game));
   const sv = $derived(game === 'sv');
   const r = $derived<Rate>(rates[game] ?? { perHour: 0, hatchSec: 0, withOval: false });
   const setRate = (patch: Partial<Rate>) => (rates = { ...rates, [game]: { ...r, ...patch } });
@@ -66,7 +66,7 @@
       {#if !['dppt', 'hgss', 'bw'].includes(game)}
       <h2>Oval Charm</h2>
       <Toggle on={haveOval} label="I have the Oval Charm" sub="Makes eggs appear more often. It does not change shiny odds." onclick={() => (haveOval = !haveOval)} />
-      {#if modelled}
+      {#if modeled}
         <label class="fld">Your two parents
           <select bind:value={pair}>{#each PAIRINGS as p}<option value={p.id}>{p.label}</option>{/each}</select>
         </label>
@@ -108,7 +108,7 @@
           <input type="number" min="0" step="1" value={r.hatchSec || ''} placeholder="0" oninput={(e) => setRate({ hatchSec: num(e) })} />
         </label>
       </div>
-      {#if modelled && r.perHour > 0}
+      {#if modeled && r.perHour > 0}
         <div class="seg" style="margin-top:8px">
           <button type="button" class:on={!r.withOval} onclick={() => setRate({ withOval: false })}>Measured without the charm</button>
           <button type="button" class:on={r.withOval} onclick={() => setRate({ withOval: true })}>Measured with the charm</button>

@@ -16,7 +16,7 @@ export const MAP_PX = 1280;
  * (scripts/fix_terarium_biomes.py, scripts/fix_sv_area_edges.py)].
  */
 export type CellRow = [string, string, string, string, string, string, string, number, string?];
-/** A map cell: its centre on the 5000- or 2000-unit map, the area it is in, and every listing of the tables stacked on it. */
+/** A map cell: its center on the 5000- or 2000-unit map, the area it is in, and every listing of the tables stacked on it. */
 export type Cell = [number, number, string, CellRow[]];
 export interface SvData { [region: string]: { d: number; cells: Cell[] } }
 

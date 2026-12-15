@@ -26,7 +26,7 @@ export class IsoController {
   browse = $state<string | null>(null);
   browseAll = $state<string | null>(null);
   out = $state.raw<AnalyzeOut | null>(null);
-  /** bumped whenever the map should re-centre on the selected zone */
+  /** bumped whenever the map should re-center on the selected zone */
   fly = $state(0);
   busy = $state(false);
   private token = 0;

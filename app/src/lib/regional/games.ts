@@ -37,10 +37,10 @@ export const POKEAPI_GAMES: Record<string, { spec: SchematicSpec; tag: string; s
     'Roaming Raikou, Entei (and Suicune in Gold / Silver) are listed under "Roaming Johto".'] },
   bw: { spec: UNOVA, tag: 'wild Pokémon across Unova', start: 'route1', absent: ['route19', 'route20', 'aspertiacity', 'floccesytown', 'virbankcity', 'humilaucity', 'lentimastown', 'floccesyranch', 'virbankcomplex', 'casteliasewers', 'claytunnel'], notes: [
     RATES, 'Some routes change with the season (spring, summer, autumn, winter); those list each season separately.',
-    'Rustling grass, dust clouds, bridge shadows and rippling water are the shaking spots; they hold rarer Pokémon. Places only in Black 2 / White 2 are greyed out on the map.'] },
+    'Rustling grass, dust clouds, bridge shadows and rippling water are the shaking spots; they hold rarer Pokémon. Places only in Black 2 / White 2 are grayed out on the map.'] },
   b2w2: { spec: UNOVA, tag: 'wild Pokémon across Unova', start: 'route19', absent: ['libertygarden', 'coldstorage', 'challengerscave', 'nscastle', 'trialchamber'], notes: [
     RATES, 'Some routes change with the season (spring, summer, autumn, winter); those list each season separately.',
-    'Hidden Grottoes hold one Pokémon at a time, picked from the listed ones. Places only in Black / White are greyed out on the map.'] },
+    'Hidden Grottoes hold one Pokémon at a time, picked from the listed ones. Places only in Black / White are grayed out on the map.'] },
   xy: { spec: KALOS, tag: 'wild Pokémon across Kalos', start: 'route2', notes: [
     RATES, 'Hordes are groups of five of the same Pokémon (Sweet Scent works on them); each one gets its own shiny roll.',
     'The Friend Safari in Kiloude City depends on your friends\' 3DS codes, so it shows no rates. The roaming bird (Articuno, Zapdos or Moltres, by your starter) is under "Roaming Kalos".'] },

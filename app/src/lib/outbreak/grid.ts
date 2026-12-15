@@ -17,7 +17,7 @@ export function dilate(m: Uint8Array, r: number): Uint8Array {
   return o;
 }
 
-/** Outline of a mask (pixels with an empty neighbour within 2px). */
+/** Outline of a mask (pixels with an empty neighbor within 2px). */
 export function edge(m: Uint8Array): Uint8Array {
   const e = new Uint8Array(N * N);
   for (let y = 2; y < N - 2; y++)

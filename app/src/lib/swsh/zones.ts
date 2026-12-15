@@ -74,7 +74,7 @@ export const GALAR_MAP: MapSpec = {
     ]
   },
   regions: ISLAND_MAPS,
-  note: 'Each circle is a zone. Grey dots are places with no wild spawns listed.',
+  note: 'Each circle is a zone. Gray dots are places with no wild spawns listed.',
   notes: { main: 'Each circle is a route. Caves, towns and the other places in the list are not marked on the map.' }
 };
 

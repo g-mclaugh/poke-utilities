@@ -82,7 +82,7 @@
     for (const [k, m] of markers) m.getElement()?.firstElementChild?.classList.toggle('sel', k === n);
   });
 
-  // centre on the selected zone at a zoom that fits it (setView, not flyTo, so maxBounds can't yank the view back)
+  // center on the selected zone at a zoom that fits it (setView, not flyTo, so maxBounds can't yank the view back)
   let lastFly = 0;
   $effect(() => {
     const f = ctl.fly;

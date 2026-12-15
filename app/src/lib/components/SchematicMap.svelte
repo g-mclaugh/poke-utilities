@@ -7,7 +7,7 @@
    * Zoom with the buttons or Ctrl + scroll, drag to move once zoomed. Place names show when zoomed in, or for lit and selected places.
    */
   let { spec, selected = null, lit = new Set<string>(), active, absent = new Set<string>(), onpick }: {
-    spec: SchematicSpec; selected?: string | null; lit?: Set<string>; active: Set<string>; /** places on the map that do not exist in this game: drawn as grey ghosts, not clickable */ absent?: Set<string>; onpick: (id: string) => void;
+    spec: SchematicSpec; selected?: string | null; lit?: Set<string>; active: Set<string>; /** places on the map that do not exist in this game: drawn as gray ghosts, not clickable */ absent?: Set<string>; onpick: (id: string) => void;
   } = $props();
 
   type Box = [number, number, number, number];
@@ -24,12 +24,12 @@
     vb = w >= spec.w - 0.01 ? null : [x, y, w, h];
   }
   /** zoom onto one place (used when a place is picked from the list or the search while zoomed in) */
-  function centre(p: SchemPlace) {
+  function center(p: SchemPlace) {
     if (!vb) return;
     const [cx, cy] = p.at ?? lineMid(p.line!);
     vb = [Math.min(spec.w - vb[2], Math.max(0, cx - vb[2] / 2)), Math.min(spec.h - vb[3], Math.max(0, cy - vb[3] / 2)), vb[2], vb[3]];
   }
-  $effect(() => { const p = spec.places.find((x) => x.id === selected); if (p) centre(p); });
+  $effect(() => { const p = spec.places.find((x) => x.id === selected); if (p) center(p); });
 
   let drag: { x: number; y: number; vb: Box; moved: boolean } | null = null;
   function down(e: PointerEvent) { if (vb && e.button === 0) drag = { x: e.clientX, y: e.clientY, vb: [...vb], moved: false }; }
@@ -125,7 +125,7 @@
   .px .forest { fill: #4f9e3e; }
   .px .road { fill: #f8c060; }
   .px .roadedge { fill: #e09840; }
-  /* places that are not in the game being shown: grey ghosts */
+  /* places that are not in the game being shown: gray ghosts */
   .px .gland { fill: #8f9aa0; }
   .px .groad { fill: #c3cbd0; }
   .px .groadedge { fill: #aab3b8; }

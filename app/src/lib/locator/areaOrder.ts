@@ -20,7 +20,7 @@ export type AreaGroup<T> = { label: string | null; items: T[] };
 
 /**
  * Split area chips into a section per numbered family ("Routes", "Wild Zones"), each sorted by number (1, 2, 3 … 10),
- * then a "Places" section for everything else, sorted alphabetically. Lists with no numbered family keep their own order in one unlabelled group.
+ * then a "Places" section for everything else, sorted alphabetically. Lists with no numbered family keep their own order in one unlabeled group.
  */
 export function groupAreas<T extends { name: string }>(items: T[]): AreaGroup<T>[] {
   const out: AreaGroup<T>[] = [];

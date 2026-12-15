@@ -17,7 +17,7 @@
   {:else}
     <h3>Run complete 🎉 Any shinies?</h3>
   {/if}
-  <p class="dm-sub">Shininess is only decided now, on the keep screen. Compare each one with its normal and shiny look; colour differences can be subtle, so check the summary if unsure.</p>
+  <p class="dm-sub">Shininess is only decided now, on the keep screen. Compare each one with its normal and shiny look; color differences can be subtle, so check the summary if unsure.</p>
   <div class="sc">
     {#if list.length}<span class="h"></span><span class="h">Normal</span><span class="h">Shiny ✨</span>{/if}
     {#if !list.length}<span class="dm-note" style="grid-column:1/-1">{run.lost ? 'No Pokémon were beaten before the run ended, so there is nothing to keep.' : 'No fights were logged in this run.'}</span>{/if}

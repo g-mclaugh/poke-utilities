@@ -109,7 +109,7 @@
   .pad { padding: 14px 0; }
   .body:empty::before { content: 'Pick a place on the map, or an area under it, to see what is there.'; display: block; color: var(--mut); text-align: center; padding: 60px 24px; }
 
-  /* buttons: colour-themed, no glow */
+  /* buttons: color-themed, no glow */
   :global(.view.wb .seg) { gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; display: inline-flex; }
   :global(.view.wb .seg button) { border: 0; border-radius: 12px; padding: 8px 14px; font-weight: 800; box-shadow: none; }
   :global(.view.wb .seg button.on) { background: var(--acc); color: #fff; box-shadow: none; }

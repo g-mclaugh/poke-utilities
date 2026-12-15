@@ -45,8 +45,8 @@ export const points = (line: [number, number][]) => line.map(([x, y]) => `${x},$
 /**
  * The pixel-art backdrop for a schematic map, in the style of the games' town maps (the Let's Go map):
  * sea, a land mass grown around the towns, routes and places, land routes as road bands, sea routes as water lanes.
- * One pixel per map unit; returned as horizontal runs [x, y, length] per colour class, so the SVG stays small.
- * Places in `off` (not in the game being shown) are drawn as grey ghosts instead of land, so the map reads as "not here".
+ * One pixel per map unit; returned as horizontal runs [x, y, length] per color class, so the SVG stays small.
+ * Places in `off` (not in the game being shown) are drawn as gray ghosts instead of land, so the map reads as "not here".
  * With `spec.closeR` the land between places is joined into one continuous landmass (see SchematicSpec.closeR).
  */
 export type PixelClass = 'deep' | 'shallow' | 'lane' | 'coast' | 'grass' | 'field' | 'forest' | 'road' | 'roadedge' | 'gland' | 'groad' | 'groadedge';
@@ -83,7 +83,7 @@ export function pixelTerrain(spec: SchematicSpec, landR = spec.city ? 1e9 : spec
   if (spec.closeR && !spec.city) {
     const R = spec.closeR, offs: [number, number][] = [];
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dy * dy <= R * R) offs.push([dx, dy]);
-    const grow = (m: Uint8Array, want: number) => { // want 1: dilate, 0: erode (a cell stays only if every neighbour in reach is set)
+    const grow = (m: Uint8Array, want: number) => { // want 1: dilate, 0: erode (a cell stays only if every neighbor in reach is set)
       const o = new Uint8Array(W * H);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         let hit = want === 1 ? 0 : 1;

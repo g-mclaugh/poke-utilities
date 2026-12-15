@@ -5,7 +5,7 @@
    * The Locator's interactive map. The whole-map view is an overview image with clickable region shapes; the zoomed view is an in-game map
    * screenshot with one clickable marker per place. Places and regions that match the searched Pokémon are lit gold.
    */
-  /** A small numbered badge drawn above a marker (e.g. a raid den's number); `tone` picks its colour. */
+  /** A small numbered badge drawn above a marker (e.g. a raid den's number); `tone` picks its color. */
   type Badge = { text: string; tone: 'common' | 'rare' | 'plain' };
   let { map, region, selectedLoc = null, litRegions = [], litLocs = new Set<string>(), badges = {}, selected = new Set<string>(), current = null, pan = false, onregion, onloc }: {
     map: MapSpec; region: string; selectedLoc?: string | null; litRegions?: string[]; litLocs?: Set<string>; badges?: Record<string, Badge[]>; selected?: Set<string>; current?: string | null; pan?: boolean; onregion: (r: string) => void; onloc: (id: string) => void;

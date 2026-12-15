@@ -3,7 +3,7 @@ import { MAP_SCALE, MAP_SIZE, type LgData } from './logic';
 
 /**
  * The Let's Go Kanto map: Serebii's 200 px Kanto map scaled 4x, with one clickable cell per area (Serebii's own image-map boxes, so they are exact).
- * Towns and cities are clickable but greyed; the Johto roads cut from the game are hatched and hover-only.
+ * Towns and cities are clickable but grayed; the Johto roads cut from the game are hatched and hover-only.
  */
 export function kantoMap(d: LgData): MapSpec {
   const cells: (Shape & { size: number })[] = [

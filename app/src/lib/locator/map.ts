@@ -13,7 +13,7 @@ export interface Shape {
   path?: string; points?: string; ellipse?: [number, number, number, number]; rect?: [number, number, number, number];
   /** where the name is written on the map; no label when absent */
   label?: [number, number];
-  /** 'off': clickable but greyed (a place with no spawns); 'gone': hover only, not clickable (not in this game) */
+  /** 'off': clickable but grayed (a place with no spawns); 'gone': hover only, not clickable (not in this game) */
   state?: 'off' | 'gone';
   /** hover text (defaults to the name) */
   title?: string;
