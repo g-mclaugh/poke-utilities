@@ -1,5 +1,5 @@
 {
-  "name": "shiny-utilities",
+  "name": "pokeutilities",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "build:site": "BASE_PATH=/shiny-utilities vite build && rm -rf ../_app ../404.html ../index.html ../isolation.html ../outbreaks.html ../dex.html && cp -r build/. ../",
-    "build:preview": "BASE_PATH=/shiny-utilities/next vite build && rm -rf ../next && cp -r build ../next"
+    "build:site": "BASE_PATH=/pokeutilities vite build && rm -rf ../_app ../404.html ../index.html ../isolation.html ../outbreaks.html ../dex.html && cp -r build/. ../",
+    "build:preview": "BASE_PATH=/pokeutilities/next vite build && rm -rf ../next && cp -r build ../next"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",

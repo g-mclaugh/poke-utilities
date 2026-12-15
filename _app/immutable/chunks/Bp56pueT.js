@@ -1,1 +1,0 @@
-var e=e=>`/shiny-utilities/${e.replace(/^\//,``)}`,t=new Map;function n(n){return t.has(n)||t.set(n,fetch(e(n)).then(e=>{if(!e.ok)throw Error(`${n}: HTTP ${e.status}`);return e.json()})),t.get(n)}export{e as n,n as t};
