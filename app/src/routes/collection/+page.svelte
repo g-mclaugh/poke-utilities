@@ -22,6 +22,7 @@
   let editing = $state<Mon | null>(null);
   let clearing = $state(false);
   let menu = $state(false);
+  let more = $state(false);
   let selecting = $state(false);
   let picked = $state<Set<string>>(new Set());
   let bulkLoc = $state('');
@@ -114,17 +115,23 @@
 <svelte:head><title>My collection · PokéUtilities</title></svelte:head>
 
 <div class="page">
-  <h1 style="font-size:20px">My collection</h1>
-  <div class="note">Your own showcase, separate from the living dex: keep duplicates, shiny and regular Pokémon, events, nicknames, and anything outside the official dex. Stored <b>only in this browser</b>; use the backup button to keep a copy.</div>
-
-  {#if $collection.length}
-    <div class="stats" aria-label="Collection overview">
-      <span><b>{stats.total}</b> Pokémon</span><span><b>{stats.shiny}</b> shiny</span><span><b>{stats.total - stats.shiny}</b> regular</span><span><b>{stats.species}</b> species</span><span><b>{stats.fav}</b> ★</span>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">My collection</p>
+      <h1>{#if $collection.length}<span class="big">{stats.shiny}</span> {stats.shiny === 1 ? 'shiny' : 'shinies'}{:else}Your shinies, all in one place{/if}</h1>
+      {#if $collection.length}
+        <p class="sub2">{stats.species} species{stats.total - stats.shiny ? ` · ${stats.total - stats.shiny} regular` : ''}{stats.fav ? ` · ${stats.fav} favourite${stats.fav === 1 ? '' : 's'}` : ''}</p>
+      {:else}
+        <p class="sub2">Keep duplicates, events, nicknames and anything outside the official dex. Stored only in this browser, so back it up now and then.</p>
+      {/if}
     </div>
+    <button class="addbtn" onclick={add}>＋ Add a Pokémon</button>
+  </header>
+
+  {#if $collection.length > 1 && stats.at.length > 1}
     <div class="where" role="group" aria-label="Where they are kept">
-      <span class="lab">Kept in</span>
-      <button type="button" class="chip" class:on={!locF} onclick={() => (locF = '')}>All</button>
-      {#each stats.at as [name, n] (name)}<button type="button" class="chip" class:on={locF === name} onclick={() => (locF = locF === name ? '' : name)}>{name} <b>{n}</b></button>{/each}
+      <button type="button" class="pill" class:on={!locF} onclick={() => (locF = '')}>Everywhere</button>
+      {#each stats.at as [name, n] (name)}<button type="button" class="pill" class:on={locF === name} onclick={() => (locF = locF === name ? '' : name)}>{name} <b>{n}</b></button>{/each}
     </div>
   {/if}
 
@@ -132,36 +139,39 @@
     <div class="card bnr"><span>{#if !$collectionMeta.lastBackup}<b>Back up your collection.</b> It is saved only in this browser, so clearing browser data or switching device would lose it.{:else}<b>{$collectionMeta.changes} change{$collectionMeta.changes === 1 ? '' : 's'} since your last backup</b> ({ago($collectionMeta.lastBackup)}).{/if}</span><button class="chip prim" onclick={download}>⬇ Download backup</button></div>
   {/if}
 
-  <div class="card tools">
-    <div class="row">
-      <button class="chip prim" onclick={add}>＋ Add a Pokémon</button>
-      <input type="text" placeholder="Search nickname, species, notes…" bind:value={q} style="max-width:260px" aria-label="Search" />
-      <select bind:value={sort} aria-label="Sort"><option value="recent">Newest first</option><option value="dex">Dex number</option><option value="name">Name</option></select>
-      <select bind:value={group} aria-label="Group by"><option value="">No grouping</option><option value="species">Group by species</option><option value="location">Group by where kept</option><option value="game">Group by game caught in</option></select>
-      <span style="flex:1"></span>
-      <button class="chip" class:on={selecting} onclick={toggleSel} disabled={!$collection.length} aria-pressed={selecting}>☑ Select</button>
-      <button class="chip" onclick={() => (menu = !menu)} aria-expanded={menu}>⚙ Settings &amp; backup {menu ? '▴' : '▾'}</button>
+  <div class="tools">
+    <input type="search" class="find" placeholder="Search by name, nickname or note" bind:value={q} aria-label="Search" />
+    <div class="kinds" role="group" aria-label="Show">
+      <button type="button" class="pill" class:on={!kindF && !favOnly} onclick={() => { kindF = ''; favOnly = false; }}>All</button>
+      <button type="button" class="pill" class:on={kindF === 'shiny'} onclick={() => { kindF = kindF === 'shiny' ? '' : 'shiny'; }}>✨ Shiny</button>
+      <button type="button" class="pill" class:on={kindF === 'reg'} onclick={() => { kindF = kindF === 'reg' ? '' : 'reg'; }}>Regular</button>
+      <button type="button" class="pill" class:on={favOnly} onclick={() => (favOnly = !favOnly)}>★ Favourites</button>
     </div>
-    <div class="row">
-      <span class="lab">Filter</span>
-      <select bind:value={kindF} aria-label="Shiny or regular"><option value="">Shiny + regular</option><option value="shiny">✨ Shiny only</option><option value="reg">Regular only</option></select>
-      <select bind:value={gameF} aria-label="Game caught in"><option value="">Caught in: any game</option>{#each GAMES as g}<option>{g}</option>{/each}</select>
-      <select bind:value={locF} aria-label="Currently stored in"><option value="">Stored in: anywhere</option><option value={HOME}>{HOME}</option>{#each LOCATION_GROUPS as g (g.label)}<optgroup label={g.label}>{#each g.versions as v (v)}<option>{v}</option>{/each}</optgroup>{/each}<optgroup label="Elsewhere">{#each OTHER_LOCATIONS as o (o)}<option>{o}</option>{/each}</optgroup></select>
-      <label class="ck" style="margin:0"><input type="checkbox" bind:checked={favOnly} /> ★ only</label>
-      {#if filtersOn}<button class="chip" onclick={clearFilters}>Clear filters ({filtersOn})</button>{/if}
-    </div>
-    {#if menu}
-      <div class="row menu">
-        <label class="ck" style="margin:0" title="Your original-trainer name. New entries start with it as their OT."><span>Trainer name</span> <input type="text" class="tn" bind:value={$trainerName} maxlength="12" placeholder="for OT" /></label>
-        <label class="ck" style="margin:0" title="New entries start marked shiny. Turn off if you are logging regular Pokémon."><input type="checkbox" bind:checked={$shinyDefault} /> New ones are shiny</label>
-        <span style="flex:1"></span>
-        <span class="note">{$collectionMeta.lastBackup ? `Last backup ${ago($collectionMeta.lastBackup)}` : 'Not backed up yet'}</span>
-        <button class="chip" onclick={download} disabled={!$collection.length}>⬇ Backup (CSV)</button>
-        <label class="chip pick">⬆ Import<input type="file" accept=".csv,text/csv" onchange={onFile} hidden /></label>
-        <button class="chip bad" onclick={() => (clearing = true)} disabled={!$collection.length}>🗑 Clear collection</button>
-      </div>
-    {/if}
+    <span class="grow"></span>
+    <button class="pill" class:on={more || !!(gameF || locF || group || sort !== 'dex')} onclick={() => (more = !more)} aria-expanded={more}>Sort &amp; filter</button>
+    <button class="pill" class:on={selecting} onclick={toggleSel} disabled={!$collection.length} aria-pressed={selecting}>Select</button>
+    <button class="pill" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="Settings and backup">⚙</button>
   </div>
+  {#if more}
+    <div class="panel">
+      <label>Sort<select bind:value={sort}><option value="dex">Dex number</option><option value="recent">Newest first</option><option value="name">Name</option></select></label>
+      <label>Group by<select bind:value={group}><option value="">Nothing</option><option value="species">Species</option><option value="location">Where kept</option><option value="game">Game caught in</option></select></label>
+      <label>Caught in<select bind:value={gameF}><option value="">Any game</option>{#each GAMES as g}<option>{g}</option>{/each}</select></label>
+      <label>Stored in<select bind:value={locF}><option value="">Anywhere</option><option value={HOME}>{HOME}</option>{#each LOCATION_GROUPS as g (g.label)}<optgroup label={g.label}>{#each g.versions as v (v)}<option>{v}</option>{/each}</optgroup>{/each}<optgroup label="Elsewhere">{#each OTHER_LOCATIONS as o (o)}<option>{o}</option>{/each}</optgroup></select></label>
+      {#if filtersOn}<button class="pill" onclick={clearFilters}>Clear filters ({filtersOn})</button>{/if}
+    </div>
+  {/if}
+  {#if menu}
+    <div class="panel">
+      <label>Trainer name<input type="text" class="tn" bind:value={$trainerName} maxlength="12" placeholder="for OT" /></label>
+      <label class="ck2"><input type="checkbox" bind:checked={$shinyDefault} /> New ones are shiny</label>
+      <span class="grow"></span>
+      <span class="note">{$collectionMeta.lastBackup ? `Last backup ${ago($collectionMeta.lastBackup)}` : 'Not backed up yet'}</span>
+      <button class="pill" onclick={download} disabled={!$collection.length}>⬇ Backup (CSV)</button>
+      <label class="pill pick">⬆ Import<input type="file" accept=".csv,text/csv" onchange={onFile} hidden /></label>
+      <button class="pill bad" onclick={() => (clearing = true)} disabled={!$collection.length}>🗑 Clear collection</button>
+    </div>
+  {/if}
   {#if clearing}
     <div class="card clr" role="alertdialog" aria-label="Clear your collection?">
       <b>Delete all {$collection.length} Pokémon from your collection?</b>
@@ -192,11 +202,11 @@
     </div>
   {/if}
 
-  <h2>{shown.length} shown <small>of {$collection.length}</small></h2>
+  {#if $collection.length && shown.length !== $collection.length}<p class="count">Showing {shown.length} of {$collection.length}</p>{/if}
   {#if !$collection.length}
-    <div class="empty">Nothing here yet. Press <b>＋ Add a Pokémon</b> to start your collection, or import a backup from Settings.</div>
+    <div class="empty"><div class="em">✨</div><b>Nothing here yet</b><p>Add your first shiny, or import a backup from the ⚙ menu.</p><button class="addbtn" onclick={add}>＋ Add a Pokémon</button></div>
   {:else if !shown.length}
-    <div class="empty">Nothing matches these filters. <button class="chip" onclick={clearFilters}>Clear filters</button></div>
+    <div class="empty">Nothing matches these filters. <button class="pill" onclick={clearFilters}>Clear filters</button></div>
   {/if}
   {#each groups as g (g.label)}
     {#if g.label}<h3 class="gh">{g.label} <small>{g.list.length}</small></h3>{/if}
@@ -205,13 +215,12 @@
         {@const isSel = picked.has(m.id)}
         <div class="mon" class:sel={isSel} role="button" tabindex="0" onclick={() => (selecting ? pick(m.id) : edit(m))} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), selecting ? pick(m.id) : edit(m))}>
           {#if selecting}<span class="chk" aria-hidden="true">{isSel ? '☑' : '☐'}</span>{:else}<button class="star" class:on={m.fav} title="Favorite" aria-label="Favorite" aria-pressed={m.fav} onclick={(e) => { e.stopPropagation(); toggleFav(m.id); }}>★</button>{/if}
-          <MonPeek mark={false} mon={dexMon(m.dex, m.species)}><Sprite file="{m.dex}.png" shiny={m.shiny !== false} size={96} /></MonPeek>
+          <MonPeek mark={false} mon={dexMon(m.dex, m.species)}><Sprite file="{m.dex}.png" shiny={m.shiny !== false} size={120} /></MonPeek>
           {#if m.shiny !== false}<span class="sh" title="Shiny">✨</span>{/if}
           <b class="nm">{m.nickname || m.species}{#if m.gender && m.gender !== 'N'} <span class="g {m.gender}">{SYM[m.gender]}</span>{/if}</b>
           {#if m.nickname}<small>{m.species}{m.form ? ` · form ${m.form}` : ''}</small>{/if}
-          <span class="badges"><span class="loc" class:home={where(m) === HOME} title="Currently stored in {where(m)}">{where(m)}</span>{#if m.tag}<span class="tg">{m.tag}</span>{/if}{#if m.event}<span class="ev">Event / Not-OT</span>{/if}{#if m.mark}<span class="mk" title="Mark">🏷 {m.mark}</span>{/if}{#if m.ribbons?.length}<span class="mk" title={m.ribbons.join(', ')}>🎀 {m.ribbons.length}</span>{/if}</span>
-          {#if m.game || m.date}<small>{[m.game, m.date].filter(Boolean).join(' · ')}</small>{/if}
-          {#if m.ot && m.ot !== $trainerName}<small>OT {m.ot}</small>{/if}
+          <span class="meta">{where(m) === HOME ? '' : where(m)}{#if m.game}{where(m) === HOME ? '' : ' · '}{m.game}{/if}</span>
+          {#if m.tag || m.event}<span class="badges">{#if m.tag}<span class="tg">{m.tag}</span>{/if}{#if m.event}<span class="ev">Event</span>{/if}</span>{/if}
         </div>
       {/each}
     </div>
@@ -223,43 +232,59 @@
 {/if}
 
 <style>
-  .stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0 6px; color: var(--mut); font-size: 13px; }
-  .stats b { color: var(--txt); font-size: 16px; }
-  .where { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-  .lab { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); }
-  .chip.on { background: var(--acc); color: #0b1020; border-color: transparent; font-weight: 700; }
-  .chip b { opacity: 0.8; margin-left: 2px; }
-  .bnr { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-color: #6b5614; background: #2a2410; margin-bottom: 8px; }
-  .tools { display: grid; gap: 8px; margin-top: 8px; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .menu { border-top: 1px solid var(--line); padding-top: 8px; }
+  .hero { display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; padding: 28px 0 8px; }
+  .eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); }
+  .hero h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); letter-spacing: -.03em; line-height: 1.05; }
+  .big { color: var(--pink); }
+  .sub2 { margin: 8px 0 0; color: var(--mut); max-width: 520px; }
+  .addbtn { background: var(--pink); color: #fff; border: 0; border-radius: 12px; padding: 12px 20px; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+  .addbtn:hover { filter: brightness(1.1); }
+  .where { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 4px; }
+  .pill { border: 0; background: rgba(255,255,255,.07); color: var(--mut); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .pill:hover:not(:disabled) { background: rgba(255,255,255,.12); color: var(--txt); }
+  .pill.on { background: var(--acc); color: #fff; }
+  .pill b { opacity: .8; margin-left: 2px; }
+  .pill:disabled { opacity: .4; cursor: default; }
+  .bad { color: #f87171; }
+  .pick { cursor: pointer; display: inline-block; }
+  .bnr { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 0; border-radius: 16px; background: rgba(255,200,61,.12); margin: 12px 0; }
+  .prim { background: var(--acc); border-color: transparent; color: #fff; }
+  .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 16px 0 6px; }
+  .grow { flex: 1; }
+  .kinds { display: flex; gap: 6px; flex-wrap: wrap; }
+  .find { flex: 0 1 280px; min-width: 180px; padding: 10px 16px; border-radius: 999px; border: 0; background: rgba(255,255,255,.07); color: var(--txt); font: inherit; }
+  .panel { display: flex; gap: 12px 16px; align-items: flex-end; flex-wrap: wrap; padding: 14px 16px; margin: 6px 0; border-radius: 16px; background: rgba(255,255,255,.045); }
+  .panel label { display: grid; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); font-weight: 700; }
+  .panel .ck2 { display: flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--txt); }
+  .panel select, .tn { padding: 8px 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.09); color: var(--txt); font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; }
+  .tn { width: 110px; }
   .bulk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; border-color: var(--acc); position: sticky; top: calc(var(--topbar-h, 52px) + 4px); z-index: 20; }
   .sepv { width: 1px; align-self: stretch; background: var(--line); }
-  select { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); }
-  .pick { cursor: pointer; }
-  .prim { background: #3b4a7a; border-color: #5b6cff; }
-  .bad { color: #f87171; }
-  .bad:not(:disabled):hover { border-color: #f87171; }
-  .chip:disabled { opacity: 0.45; cursor: default; }
+  .bulk select { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); }
+  .chip.on { background: var(--acc); color: #fff; border-color: transparent; font-weight: 700; }
+  .chip:disabled { opacity: .45; cursor: default; }
   .clr { margin-top: 10px; border-color: #7f1d1d; background: #2a1010; display: grid; gap: 8px; }
-  .empty { margin: 24px 0; padding: 28px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; color: var(--mut); }
-  .gh { margin: 18px 0 8px; font-size: 14px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-  .mon { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); cursor: pointer; text-align: center; }
-  .mon:hover, .mon:focus-visible { border-color: var(--gold); outline: none; }
-  .mon.sel { border-color: var(--acc); background: #243055; }
-  .chk { position: absolute; top: 4px; right: 8px; font-size: 18px; color: var(--acc); }
-  .badges { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
-  .loc { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #2c3a63; color: #b9c8ff; }
-  .loc.home { background: #26334f; color: var(--mut); font-weight: 600; }
-  .tg { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--gold); color: #1a1a1a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ev { font-size: 10px; color: var(--mut); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
-  .tn { width: 110px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; }
-  .mk { font-size: 11px; color: var(--mut); }
-  .sh { position: absolute; top: 6px; left: 8px; font-size: 13px; }
-  .star { position: absolute; top: 4px; right: 6px; background: none; border: 0; color: #475569; font-size: 18px; cursor: pointer; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .count { margin: 14px 0 0; color: var(--mut); font-size: 13px; }
+  .empty { margin: 32px 0; padding: 48px 20px; text-align: center; border-radius: 24px; background: rgba(255,255,255,.04); color: var(--mut); display: grid; gap: 8px; justify-items: center; }
+  .empty b { color: var(--txt); font-size: 20px; } .empty p { margin: 0 0 8px; } .em { font-size: 44px; }
+  .gh { margin: 28px 0 12px; font-size: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin-top: 16px; }
+  .mon { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 18px 8px 14px; border: 0; border-radius: 24px; background: var(--panel); cursor: pointer; text-align: center; transition: transform .15s, background .15s; }
+  .mon:hover, .mon:focus-visible { background: var(--panel2); transform: translateY(-3px); outline: none; }
+  .mon.sel { background: rgba(139,123,255,.3); box-shadow: 0 0 0 2px var(--acc); }
+  .chk { position: absolute; top: 8px; right: 12px; font-size: 18px; color: var(--acc); }
+  .mon :global(img) { width: 112px; height: 112px; }
+  .nm { font-size: 15px; margin-top: 4px; }
+  .meta { font-size: 12px; color: var(--mut); min-height: 0; }
+  .badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 2px; }
+  .tg { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #1a1a1a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev { font-size: 10px; color: var(--mut); background: rgba(255,255,255,.08); border-radius: 999px; padding: 2px 8px; }
+  .sh { position: absolute; top: 10px; left: 12px; font-size: 14px; }
+  .star { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: rgba(255,255,255,.18); font-size: 20px; cursor: pointer; }
   .star.on { color: var(--gold); }
-  .nm { font-size: 13px; }
   .g.M { color: #60a5fa; } .g.F { color: #f472b6; }
   small { color: var(--mut); }
+  @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .find { flex: 1 1 100%; } .addbtn { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .mon { transition: none; } .mon:hover { transform: none; } }
 </style>
