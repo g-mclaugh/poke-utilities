@@ -151,7 +151,7 @@ export class Dex {
       if (u.mode === 'grid') this.mode = 'grid';
       if (u.quick) this.quick = true;
       if (u.rtab === 'game') this.rtab = 'game';
-      if (u.kind === 'reg') this.kind = 'reg';
+      if (u.kind === 'reg' || u.kind === 'shiny') this.kind = u.kind;
       if (u.evtBy && typeof u.evtBy === 'object') this.evtBy = u.evtBy;
       if (u.evt === false) this.evtBy = { ...this.evtBy, home: false };
       if (u.sep) this.sep = true;

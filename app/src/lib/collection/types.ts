@@ -30,7 +30,8 @@ export interface Mon {
   ot: string;
 }
 export const GAMES = ['X/Y', 'ORAS', 'Sun/Moon', 'USUM', 'Sword/Shield', "Let's Go", 'BDSP', 'Legends: Arceus', 'Scarlet/Violet', 'Legends: Z-A', 'Other'];
-export const BALLS = ['Poké Ball', 'Great Ball', 'Ultra Ball', 'Master Ball', 'Safari Ball', 'Fast Ball', 'Level Ball', 'Lure Ball', 'Heavy Ball', 'Love Ball', 'Friend Ball', 'Moon Ball', 'Sport Ball', 'Net Ball', 'Nest Ball', 'Repeat Ball', 'Timer Ball', 'Luxury Ball', 'Premier Ball', 'Dive Ball', 'Dusk Ball', 'Heal Ball', 'Quick Ball', 'Cherish Ball', 'Park Ball', 'Dream Ball', 'Beast Ball', 'Strange Ball', 'Feather Ball', 'Wing Ball', 'Jet Ball', 'Leaden Ball', 'Gigaton Ball', 'Origin Ball'];
+/** The four everyday balls first, then every other ball alphabetically. */
+export const BALLS = ['Poké Ball', 'Great Ball', 'Ultra Ball', 'Master Ball', 'Beast Ball', 'Cherish Ball', 'Dive Ball', 'Dream Ball', 'Dusk Ball', 'Fast Ball', 'Feather Ball', 'Friend Ball', 'Gigaton Ball', 'Heal Ball', 'Heavy Ball', 'Jet Ball', 'Leaden Ball', 'Level Ball', 'Love Ball', 'Lure Ball', 'Luxury Ball', 'Moon Ball', 'Nest Ball', 'Net Ball', 'Origin Ball', 'Park Ball', 'Premier Ball', 'Quick Ball', 'Repeat Ball', 'Safari Ball', 'Sport Ball', 'Strange Ball', 'Timer Ball', 'Wing Ball'];
 export const METHODS = ['Wild / random encounter', 'Mass outbreak', 'Isolated encounter (sandwich)', 'Masuda method', 'Soft reset', 'Raid / Tera raid', 'Event / gift', 'Trade', 'Other'];
 export const blank = (): Mon => ({ id: '', dex: 0, species: '', form: '', nickname: '', gender: '', game: '', location: '', method: '', ball: '', date: '', notes: '', fav: false, added: 0, tag: '', event: false, shiny: true, mark: '', ribbons: [], ot: '' });
 

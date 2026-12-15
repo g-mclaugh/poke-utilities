@@ -6,8 +6,11 @@
   import { collection, removeMon, shinyDefault, trainerName } from '#lib/collection/store';
   import Dialog from '#lib/components/Dialog.svelte';
   import { toast } from '#lib/toast';
-  import BallSelect from '#lib/collection/BallSelect.svelte';
+  import { asset } from '#lib/config';
+  import Combo from '#lib/collection/Combo.svelte';
   import { GAMES, METHODS, BALLS, HOME, LOCATION_GROUPS, OTHER_LOCATIONS, type Mon } from '#lib/collection/types';
+  const NOICON = new Set(['Feather Ball', 'Wing Ball', 'Jet Ball', 'Leaden Ball', 'Gigaton Ball', 'Origin Ball']);
+  const ballSrc = (b: string) => asset(`balls/${b.toLowerCase().replace(/é/g, 'e').replace(/ /g, '-')}.png`);
   import { genderRule } from '#lib/collection/io';
   import { MARK_GROUPS, RIBBON_GROUPS } from '#lib/collection/awards';
   import { norm } from '#lib/types';
@@ -61,22 +64,18 @@
           {:else}<div class="seg"><button class:on={mon.gender === ''} onclick={() => (mon.gender = '')}>Not set</button><button class:on={mon.gender === 'M'} onclick={() => (mon.gender = 'M')}>♂ Male</button><button class:on={mon.gender === 'F'} onclick={() => (mon.gender = 'F')}>♀ Female</button></div>{/if}
         </div>
         <div class="two">
-          <label class="fld">Game caught in<select bind:value={mon.game}><option value="">—</option>{#each GAMES as g}<option>{g}</option>{/each}</select></label>
+          <div class="fld">Game caught in<Combo bind:value={mon.game} groups={[{ items: GAMES }]} label="Game caught in" /></div>
           <label class="fld">Date caught<input type="date" bind:value={mon.date} /></label>
-          <label class="fld wide">Currently stored in <small>(may differ from where it was caught)</small>
-            <select bind:value={mon.location}>
-              <option value="">{HOME} (default)</option>
-              {#each LOCATION_GROUPS as g (g.label)}<optgroup label={g.label}>{#each g.versions as v (v)}<option>{v}</option>{/each}</optgroup>{/each}
-              <optgroup label="Elsewhere">{#each OTHER_LOCATIONS as o (o)}<option>{o}</option>{/each}</optgroup>
-            </select>
-          </label>
-          <label class="fld">How you found it<select bind:value={mon.method}><option value="">—</option>{#each METHODS as g}<option>{g}</option>{/each}</select></label>
-          <div class="fld">Ball<BallSelect bind:value={mon.ball} options={BALLS} /></div>
+          <div class="fld wide">Currently stored in <small>(may differ from where it was caught)</small>
+            <Combo bind:value={mon.location} empty="{HOME} (default)" label="Currently stored in" groups={[...LOCATION_GROUPS.map((g) => ({ label: g.label, items: g.versions })), { label: 'Elsewhere', items: OTHER_LOCATIONS }]} />
+          </div>
+          <div class="fld">How you found it<Combo bind:value={mon.method} groups={[{ items: METHODS }]} label="How you found it" /></div>
+          <div class="fld">Ball<Combo bind:value={mon.ball} groups={[{ items: BALLS }]} label="Ball" >{#snippet icon(b)}{#if BALLS.includes(b) && !NOICON.has(b)}<img class="ic" src={ballSrc(b)} alt="" width="24" height="24" loading="lazy" />{:else}<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="#f4f6ff" stroke="#1b1f33" stroke-width="1.5" /><path d="M1.5 10a8.5 8.5 0 0 1 17 0z" fill="#8a93b8" /><path d="M1.5 10h17" stroke="#1b1f33" stroke-width="1.5" /><circle cx="10" cy="10" r="2.4" fill="#f4f6ff" stroke="#1b1f33" stroke-width="1.5" /></svg>{/if}{/snippet}</Combo></div>
         </div>
         <label class="fld">Tag <small>(optional, shown in the corner of its dex slot)</small><input type="text" bind:value={mon.tag} placeholder="e.g. SV box, trade" maxlength="12" /></label>
         <label class="ck"><input type="checkbox" bind:checked={mon.event} /> Event / Not-OT (a distribution, gift or trade, not caught by you)</label>
         <label class="fld">OT <small>(original trainer, optional)</small><input type="text" bind:value={mon.ot} maxlength="12" placeholder={$trainerName || 'Set your trainer name above to fill this in automatically'} /></label>
-        <label class="fld">Mark <small>(a Pokémon can carry one)</small><select bind:value={mon.mark}><option value="">None</option>{#each MARK_GROUPS as [g, list]}<optgroup label={g}>{#each list as x}<option>{x}</option>{/each}</optgroup>{/each}</select></label>
+        <div class="fld">Mark <small>(a Pokémon can carry one)</small><Combo bind:value={mon.mark} empty="None" label="Mark" groups={MARK_GROUPS.map(([label, items]) => ({ label, items }))} /></div>
         <details class="fld rbx"><summary>Ribbons{mon.ribbons.length ? ` (${mon.ribbons.length} selected)` : ''}</summary>
           {#each RIBBON_GROUPS as [g, list]}
             <div class="rg">{g}</div>
@@ -96,13 +95,14 @@
 </Dialog>
 
 <style>
+  .fld :global(.ic) { width: 24px; height: 24px; flex: none; }
   .rbx summary { cursor: pointer; color: var(--txt); font-size: 13px; }
   .rg { margin: 10px 0 4px; font-weight: 700; color: var(--txt); }
   .rl { display: flex; flex-wrap: wrap; gap: 4px; }
   .rbt { padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font-size: 11px; cursor: pointer; }
   .rbt.on { background: var(--gold); border-color: var(--gold); color: #1a1a1a; font-weight: 700; }
   .fld { display: block; margin: 10px 0; font-size: 12px; color: var(--mut); }
-  .fld input, .fld select { display: block; width: 100%; margin-top: 4px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; }
+  .fld input { display: block; width: 100%; margin-top: 4px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font: inherit; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
   .two .wide { grid-column: 1 / -1; }
   .who { display: flex; gap: 10px; align-items: center; }
