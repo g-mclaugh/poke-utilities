@@ -28,12 +28,32 @@ export interface Mon {
   ribbons: string[];
   /** original trainer's name (optional) */
   ot: string;
+  /** optional battle details; entries saved before these existed simply lack them */
+  level?: number | null;
+  nature?: string;
+  ability?: string;
+  /** IVs in the order HP, Atk, Def, SpA, SpD, Spe (null = not entered) */
+  ivs?: (number | null)[];
+  /** up to four move names */
+  moves?: string[];
 }
+
+export const IV_LABELS = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
+/** nature: [raised stat, lowered stat] (both '' for the five neutral natures) */
+export const NATURES: Record<string, [string, string]> = {
+  Hardy: ['', ''], Lonely: ['Atk', 'Def'], Brave: ['Atk', 'Spe'], Adamant: ['Atk', 'SpA'], Naughty: ['Atk', 'SpD'],
+  Bold: ['Def', 'Atk'], Docile: ['', ''], Relaxed: ['Def', 'Spe'], Impish: ['Def', 'SpA'], Lax: ['Def', 'SpD'],
+  Timid: ['Spe', 'Atk'], Hasty: ['Spe', 'Def'], Serious: ['', ''], Jolly: ['Spe', 'SpA'], Naive: ['Spe', 'SpD'],
+  Modest: ['SpA', 'Atk'], Mild: ['SpA', 'Def'], Quiet: ['SpA', 'Spe'], Bashful: ['', ''], Rash: ['SpA', 'SpD'],
+  Calm: ['SpD', 'Atk'], Gentle: ['SpD', 'Def'], Sassy: ['SpD', 'Spe'], Careful: ['SpD', 'SpA'], Quirky: ['', '']
+};
+export const NATURE_LIST = Object.keys(NATURES).sort();
+export const natureHint = (n: string) => { const v = NATURES[n]; return !v ? '' : v[0] ? `+${v[0]}, −${v[1]}` : 'neutral'; };
 export const GAMES = ['X/Y', 'ORAS', 'Sun/Moon', 'USUM', 'Sword/Shield', "Let's Go", 'BDSP', 'Legends: Arceus', 'Scarlet/Violet', 'Legends: Z-A', 'Other'];
 /** The four everyday balls first, then every other ball alphabetically. */
 export const BALLS = ['Poké Ball', 'Great Ball', 'Ultra Ball', 'Master Ball', 'Beast Ball', 'Cherish Ball', 'Dive Ball', 'Dream Ball', 'Dusk Ball', 'Fast Ball', 'Feather Ball', 'Friend Ball', 'Gigaton Ball', 'Heal Ball', 'Heavy Ball', 'Jet Ball', 'Leaden Ball', 'Level Ball', 'Love Ball', 'Lure Ball', 'Luxury Ball', 'Moon Ball', 'Nest Ball', 'Net Ball', 'Origin Ball', 'Park Ball', 'Premier Ball', 'Quick Ball', 'Repeat Ball', 'Safari Ball', 'Sport Ball', 'Strange Ball', 'Timer Ball', 'Wing Ball'];
 export const METHODS = ['Wild / random encounter', 'Mass outbreak', 'Isolated encounter (sandwich)', 'Masuda method', 'Soft reset', 'Raid / Tera raid', 'Event / gift', 'Trade', 'Other'];
-export const blank = (): Mon => ({ id: '', dex: 0, species: '', form: '', nickname: '', gender: '', game: '', location: '', method: '', ball: '', date: '', notes: '', fav: false, added: 0, tag: '', event: false, shiny: true, mark: '', ribbons: [], ot: '' });
+export const blank = (): Mon => ({ id: '', dex: 0, species: '', form: '', nickname: '', gender: '', game: '', location: '', method: '', ball: '', date: '', notes: '', fav: false, added: 0, tag: '', event: false, shiny: true, mark: '', ribbons: [], ot: '', level: null, nature: '', ability: '', ivs: [null, null, null, null, null, null], moves: ['', '', '', ''] });
 
 /** Where a Pokémon can currently be kept. A blank location means Pokémon Home, so entries saved before this field existed behave as stored in Home. */
 export const HOME = 'Pokémon Home';

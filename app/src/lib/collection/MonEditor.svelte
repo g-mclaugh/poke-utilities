@@ -8,7 +8,7 @@
   import { toast } from '#lib/toast';
   import { asset } from '#lib/config';
   import Combo from '#lib/collection/Combo.svelte';
-  import { GAMES, METHODS, BALLS, HOME, LOCATION_GROUPS, OTHER_LOCATIONS, type Mon } from '#lib/collection/types';
+  import { IV_LABELS, NATURE_LIST, natureHint, GAMES, METHODS, BALLS, HOME, LOCATION_GROUPS, OTHER_LOCATIONS, type Mon } from '#lib/collection/types';
   const NOICON = new Set(['Feather Ball', 'Wing Ball', 'Jet Ball', 'Leaden Ball', 'Gigaton Ball', 'Origin Ball']);
   const ballSrc = (b: string) => asset(`balls/${b.toLowerCase().replace(/é/g, 'e').replace(/ /g, '-')}.png`);
   import { genderRule } from '#lib/collection/io';
@@ -34,6 +34,13 @@
     return roster.filter((r) => r.f !== 'f' && (!v || norm(r.n).includes(v) || String(r.d) === sq.trim())).slice(0, 8);
   });
   const rule = $derived(mon.dex ? genderRule(mon.dex, gtable) : 'pick');
+  // entries saved before the battle details existed lack them: fill in blanks so the inputs below have something to bind to
+  mon.level ??= null; mon.nature ??= ''; mon.ability ??= '';
+  if (!mon.ivs || mon.ivs.length !== 6) mon.ivs = [null, null, null, null, null, null];
+  mon.moves = [...(mon.moves ?? []), '', '', '', ''].slice(0, 4);
+  const ivSet = (v: number | null) => (mon.ivs = mon.ivs!.map(() => v));
+  const hasBattle = $derived(!!(mon.level || mon.nature || mon.ability || mon.ivs?.some((v) => v != null) || mon.moves?.some(Boolean)));
+  const ivNum = (i: number, e: Event) => { const t = (e.currentTarget as HTMLInputElement).value; const n = t === '' ? null : Math.max(0, Math.min(31, Math.round(+t))); mon.ivs = mon.ivs!.map((x, j) => (j === i ? n : x)); };
   function toggleRibbon(r: string) { mon.ribbons = mon.ribbons.includes(r) ? mon.ribbons.filter((x) => x !== r) : [...mon.ribbons, r]; }
   function pick(r: RosterRow) {
     mon.dex = r.d; mon.species = r.n; mon.form = /^\d+$/.test(r.f) ? r.f : '';
@@ -76,6 +83,19 @@
         <label class="ck"><input type="checkbox" bind:checked={mon.event} /> Event / Not-OT (a distribution, gift or trade, not caught by you)</label>
         <label class="fld">OT <small>(original trainer, optional)</small><input type="text" bind:value={mon.ot} maxlength="12" placeholder={$trainerName || 'Set your trainer name above to fill this in automatically'} /></label>
         <div class="fld">Mark <small>(a Pokémon can carry one)</small><Combo bind:value={mon.mark} empty="None" label="Mark" groups={MARK_GROUPS.map(([label, items]) => ({ label, items }))} /></div>
+        <details class="fld rbx" open={hasBattle}><summary>Battle details <small>(optional: level, nature, IVs, ability, moves)</small></summary>
+          <div class="two">
+            <label class="fld">Level<input type="number" inputmode="numeric" min="1" max="100" placeholder="1–100" value={mon.level ?? ''} oninput={(e) => { const t = e.currentTarget.value; mon.level = t === '' ? null : Math.max(1, Math.min(100, Math.round(+t))); }} /></label>
+            <div class="fld">Nature{#if mon.nature}<small> ({natureHint(mon.nature)})</small>{/if}<Combo bind:value={mon.nature} groups={[{ items: NATURE_LIST }]} label="Nature" empty="—" /></div>
+          </div>
+          <label class="fld">Ability<input type="text" bind:value={mon.ability} maxlength="30" placeholder="e.g. Intimidate" autocomplete="off" /></label>
+          <div class="fld">IVs <small>(0–31)</small> <button type="button" class="lnk" onclick={() => ivSet(31)}>all 31</button> <button type="button" class="lnk" onclick={() => ivSet(null)}>clear</button>
+            <div class="ivs">{#each IV_LABELS as l, i (l)}<label>{l}<input type="number" inputmode="numeric" min="0" max="31" value={mon.ivs![i] ?? ''} oninput={(e) => ivNum(i, e)} /></label>{/each}</div>
+          </div>
+          <div class="fld">Moves
+            <div class="two">{#each [0, 1, 2, 3] as i (i)}<input type="text" bind:value={mon.moves![i]} maxlength="30" placeholder="Move {i + 1}" aria-label="Move {i + 1}" autocomplete="off" />{/each}</div>
+          </div>
+        </details>
         <details class="fld rbx"><summary>Ribbons{mon.ribbons.length ? ` (${mon.ribbons.length} selected)` : ''}</summary>
           {#each RIBBON_GROUPS as [g, list]}
             <div class="rg">{g}</div>
@@ -95,6 +115,9 @@
 </Dialog>
 
 <style>
+  .ivs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
+  .ivs label { font-size: 11px; text-align: center; color: var(--mut); }
+  .ivs input { text-align: center; padding: 8px 2px; }
   .fld :global(.ic) { width: 24px; height: 24px; flex: none; }
   .rbx summary { cursor: pointer; color: var(--txt); font-size: 13px; }
   .rg { margin: 10px 0 4px; font-weight: 700; color: var(--txt); }

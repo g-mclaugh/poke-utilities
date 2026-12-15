@@ -4,6 +4,19 @@ import { buildCollectionCsv, genderRule, mergeImport, readCollectionCsv } from '
 import { blank, locationGame, LOCATION_GROUPS } from './types';
 const table = JSON.parse(readFileSync(new URL('../../../../data/dex_gender.json', import.meta.url), 'utf8'));
 describe('collection', () => {
+  it('round-trips the optional battle details and reads old files without them', () => {
+    const m = { ...blank(), id: 'b', dex: 6, species: 'Charizard', level: 50, nature: 'Timid', ability: 'Blaze', ivs: [31, 0, 31, 31, 31, 31], moves: ['Flamethrower', 'Air Slash', '', ''] };
+    const r = readCollectionCsv(buildCollectionCsv([m]));
+    if ('error' in r) throw new Error(r.error);
+    expect(r.list[0]).toMatchObject({ level: 50, nature: 'Timid', ability: 'Blaze', ivs: [31, 0, 31, 31, 31, 31], moves: ['Flamethrower', 'Air Slash', '', ''] });
+    const old = readCollectionCsv('Species,Dex\r\nPikachu,25\r\n');
+    if ('error' in old) throw new Error(old.error);
+    expect(old.list[0]).toMatchObject({ level: null, nature: '', ivs: [null, null, null, null, null, null] });
+    const bad = readCollectionCsv('Species,Dex,Level,IVs\r\nPikachu,25,500,99/x\r\n');
+    if ('error' in bad) throw new Error(bad.error);
+    expect(bad.list[0].level).toBe(null);
+    expect(bad.list[0].ivs).toEqual([null, null, null, null, null, null]);
+  });
   it('round-trips through CSV including commas, quotes and newlines', () => {
     const m = { ...blank(), id: 'a', dex: 25, species: 'Pikachu', nickname: 'Sparky, "Jr."', gender: 'F' as const, game: 'Scarlet/Violet', notes: 'line1\nline2', fav: true, date: '2026-01-02', added: 5 };
     const r = readCollectionCsv(buildCollectionCsv([m]));

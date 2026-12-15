@@ -5,7 +5,7 @@
    * (A plain <select> cannot show pictures or be filtered the same way on every browser.) `empty` is the text for the "nothing chosen" row.
    */
   export interface Group { label?: string; items: string[] }
-  let { value = $bindable(''), groups, empty = '—', label = '', icon }: { value: string; groups: Group[]; empty?: string; label?: string; icon?: Snippet<[string]> } = $props();
+  let { value = $bindable(''), groups, empty = '—', label = '', icon }: { value?: string; groups: Group[]; empty?: string; label?: string; icon?: Snippet<[string]> } = $props();
   const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   let open = $state(false), q = $state(''), at = $state(0), root: HTMLElement, box = $state<HTMLElement>(), search = $state<HTMLInputElement>();
   const all = $derived(groups.flatMap((g) => g.items));
