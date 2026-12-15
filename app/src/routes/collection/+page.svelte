@@ -118,9 +118,9 @@
   <header class="hero">
     <div>
       <p class="eyebrow">My collection</p>
-      <h1>{#if $collection.length}<span class="big">{stats.shiny}</span> {stats.shiny === 1 ? 'shiny' : 'shinies'}{:else}Your shinies, all in one place{/if}</h1>
+      <h1>{#if $collection.length}<span class="big">{stats.total}</span> Pokémon{:else}Your Pokémon, all in one place{/if}</h1>
       {#if $collection.length}
-        <p class="sub2">{stats.species} species{stats.total - stats.shiny ? ` · ${stats.total - stats.shiny} regular` : ''}{stats.fav ? ` · ${stats.fav} favourite${stats.fav === 1 ? '' : 's'}` : ''}</p>
+        <p class="sub2">{stats.species} species{stats.shiny ? ` · ✨ ${stats.shiny} shiny` : ''}{stats.fav ? ` · ${stats.fav} favourite${stats.fav === 1 ? '' : 's'}` : ''}</p>
       {:else}
         <p class="sub2">Keep duplicates, events, nicknames and anything outside the official dex. Stored only in this browser, so back it up now and then.</p>
       {/if}
@@ -143,8 +143,8 @@
     <input type="search" class="find" placeholder="Search by name, nickname or note" bind:value={q} aria-label="Search" />
     <div class="kinds" role="group" aria-label="Show">
       <button type="button" class="pill" class:on={!kindF && !favOnly} onclick={() => { kindF = ''; favOnly = false; }}>All</button>
-      <button type="button" class="pill" class:on={kindF === 'shiny'} onclick={() => { kindF = kindF === 'shiny' ? '' : 'shiny'; }}>✨ Shiny</button>
       <button type="button" class="pill" class:on={kindF === 'reg'} onclick={() => { kindF = kindF === 'reg' ? '' : 'reg'; }}>Regular</button>
+      <button type="button" class="pill" class:on={kindF === 'shiny'} onclick={() => { kindF = kindF === 'shiny' ? '' : 'shiny'; }}>✨ Shiny</button>
       <button type="button" class="pill" class:on={favOnly} onclick={() => (favOnly = !favOnly)}>★ Favourites</button>
     </div>
     <span class="grow"></span>
@@ -164,7 +164,7 @@
   {#if menu}
     <div class="panel">
       <label>Trainer name<input type="text" class="tn" bind:value={$trainerName} maxlength="12" placeholder="for OT" /></label>
-      <label class="ck2"><input type="checkbox" bind:checked={$shinyDefault} /> New ones are shiny</label>
+      <label class="ck2"><input type="checkbox" bind:checked={$shinyDefault} /> New ones are shiny (off = regular)</label>
       <span class="grow"></span>
       <span class="note">{$collectionMeta.lastBackup ? `Last backup ${ago($collectionMeta.lastBackup)}` : 'Not backed up yet'}</span>
       <button class="pill" onclick={download} disabled={!$collection.length}>⬇ Backup (CSV)</button>
@@ -204,7 +204,7 @@
 
   {#if $collection.length && shown.length !== $collection.length}<p class="count">Showing {shown.length} of {$collection.length}</p>{/if}
   {#if !$collection.length}
-    <div class="empty"><div class="em">✨</div><b>Nothing here yet</b><p>Add your first shiny, or import a backup from the ⚙ menu.</p><button class="addbtn" onclick={add}>＋ Add a Pokémon</button></div>
+    <div class="empty"><div class="em">✨</div><b>Nothing here yet</b><p>Add your first Pokémon, or import a backup from the ⚙ menu.</p><button class="addbtn" onclick={add}>＋ Add a Pokémon</button></div>
   {:else if !shown.length}
     <div class="empty">Nothing matches these filters. <button class="pill" onclick={clearFilters}>Clear filters</button></div>
   {/if}

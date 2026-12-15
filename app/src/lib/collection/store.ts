@@ -5,8 +5,8 @@ import { blank, type Mon } from './types';
 /** Private: only in this browser's localStorage. Backed up with the CSV/JSON export on the collection page. */
 export const collection = persisted<Mon[]>('sv_collection', []);
 
-/** New entries start marked shiny (turn off if you are logging regular Pokémon). */
-export const shinyDefault = boolStore('sv_collection_shiny_default', true);
+/** New entries start as regular Pokémon (turn on to log shinies by default). */
+export const shinyDefault = boolStore('sv_collection_shiny_default', false);
 
 /** Your trainer name; new entries start with it as their OT. */
 export const trainerName = persisted<string>('sv_trainer_name', '');

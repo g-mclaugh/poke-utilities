@@ -15,9 +15,9 @@
 </script>
 
 <div class="bar">
-  <div class="seg" role="group" aria-label="Shiny or regular">
-    <button type="button" class:on={dex.kind === 'shiny'} onclick={() => dex.setSet('shiny', dex.scope)}>✨ Shiny</button>
+  <div class="seg" role="group" aria-label="Regular or shiny">
     <button type="button" class:on={dex.kind === 'reg'} onclick={() => dex.setSet('reg', dex.scope)}>Regular</button>
+    <button type="button" class:on={dex.kind === 'shiny'} onclick={() => dex.setSet('shiny', dex.scope)}>✨ Shiny</button>
   </div>
   <label class="f">Dex for
     <select value={dex.scope} onchange={(e) => dex.setSet(dex.kind, e.currentTarget.value)} aria-label="Whole collection or one game">

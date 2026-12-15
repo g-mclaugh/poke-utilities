@@ -6,8 +6,8 @@ export const GROUP_COLOR: Record<string, string> = { mine: '#ff5fa2', any: '#38b
 
 export const NAV: NavGroup[] = [
   { id: 'mine', name: 'Collection', links: [
-    { path: '/collection', label: 'My collection', note: 'Your shinies, all in one place: your showcase: duplicates, events, nicknames and anything outside the dex.' },
-    { path: '/dex', label: 'My dex', note: 'Track the shinies you own so the other tools can prioritise what you still need.' },
+    { path: '/collection', label: 'My collection', note: 'Your Pokémon, all in one place: duplicates, events, nicknames and anything outside the dex.' },
+    { path: '/dex', label: 'My dex', note: 'Track every Pokémon you own, box by box, regular or shiny.' },
     { path: '/hunts', label: 'Hunt tracker', note: 'Count encounters, see how lucky you have been, and log the shiny when you find it.' },
     { path: '/backup', label: 'Backup', note: 'Save or restore all of your data from this browser.' }
   ] },

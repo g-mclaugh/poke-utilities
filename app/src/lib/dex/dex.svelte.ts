@@ -30,7 +30,7 @@ export class Dex {
   mode = $state<'boxes' | 'grid'>('boxes');
   quick = $state(false);
   rtab = $state<'region' | 'game'>('region');
-  kind = $state<'shiny' | 'reg'>('shiny');
+  kind = $state<'shiny' | 'reg'>('reg');
   scope = $state('home');
   evtBy = $state<Record<string, boolean>>({});
   sep = $state(false);

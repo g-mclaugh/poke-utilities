@@ -14,9 +14,9 @@
 <svelte:head><title>PokéUtilities</title></svelte:head>
 <div class="home">
   <section class="hero">
-    <p class="eyebrow">Shiny hunting toolkit</p>
-    <h1>Every shiny.<br /><span>Every game.</span></h1>
-    <p class="lede">Keep your collection, find where to hunt, and know your odds. Everything stays in this browser.</p>
+    <p class="eyebrow">Collect · Track · Hunt</p>
+    <h1>Every Pokémon.<br /><span>Every game.</span></h1>
+    <p class="lede">Keep your collection and dex, find where Pokémon live, and hunt shinies with the odds on your side. Everything stays in this browser.</p>
     <div class="cta">
       <a class="primary" href={resolve('/collection', {})}>Open my collection</a>
       <a class="plain" href={resolve('/locator', {})}>Find a Pokémon →</a>
