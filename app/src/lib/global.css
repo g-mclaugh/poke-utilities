@@ -178,29 +178,18 @@ a,button,select,summary,label,input[type=checkbox],input[type=radio]{touch-actio
 .ownmk{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--gold,#facc15);color:#1a1300;font-size:11px;font-weight:800;line-height:1;vertical-align:middle;flex:none}
 
 
-/* ---- colourful modern theme ---- */
+/* ---- modern theme: flat solid colour, generous space, little boxing ---- */
 html{background:var(--bg)}
-body{background:radial-gradient(900px 520px at 8% -8%,rgba(139,123,255,.30),transparent 60%),radial-gradient(800px 480px at 100% 0%,rgba(255,95,162,.20),transparent 60%),radial-gradient(900px 600px at 50% 110%,rgba(45,212,191,.16),transparent 60%),var(--bg) fixed;font-family:ui-rounded,"SF Pro Rounded","Segoe UI Variable","Segoe UI",system-ui,Roboto,sans-serif}
-.topbar{background:rgba(24,20,52,.72);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.08);box-shadow:0 6px 24px rgba(8,5,30,.35)}
-.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--grad);opacity:.85}
-.topbar .brand{font-size:18px;letter-spacing:-.01em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.topbar nav a,.chip,.seg button,.dexsw{border-radius:999px}
-.topbar nav a.on,.seg button.on,.view .chip.on,.topnav a.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(255,95,162,.35)}
-.card,.calcbox,.ncard,.zone,.rank,.target{border-radius:16px}
-.card{box-shadow:0 8px 24px rgba(8,5,30,.28)}
-button.bigbtn{background:var(--grad);border-color:transparent;box-shadow:0 8px 22px rgba(255,95,162,.35)}
-button.bigbtn small{color:#fff}
-.charm.on{background:linear-gradient(135deg,#3a2c10,#252050)}
-input[type=text],.view .search,textarea.notebox{border-radius:12px}
+body{background:radial-gradient(1000px 520px at 85% -10%,rgba(255,95,162,.14),transparent 60%),radial-gradient(900px 520px at 0% 0%,rgba(139,123,255,.18),transparent 60%),var(--bg);font-family:ui-rounded,"SF Pro Rounded","Segoe UI Variable","Segoe UI",system-ui,Roboto,sans-serif}
+.topbar{background:rgba(18,15,38,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.06)}
+.topbar .brand{font-size:18px;letter-spacing:-.01em;color:var(--txt)}
+.topbar nav a{border-color:transparent;background:transparent;color:var(--mut);border-radius:10px}
+.topbar nav a:hover{color:var(--txt);background:rgba(255,255,255,.06)}
+.topbar nav a.on{background:rgba(139,123,255,.2);color:#fff;border-color:transparent}
+.seg button.on,.view .chip.on,.topnav a.on{background:var(--acc);color:#fff;border-color:transparent;box-shadow:none}
+.card,.calcbox,.ncard,.zone,.rank,.target{border-radius:14px}
+button.bigbtn{background:var(--acc);border-color:transparent;box-shadow:none}
+button.bigbtn small{color:#efeaff}
+input[type=text],.view .search,textarea.notebox{border-radius:10px}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
-h2{color:var(--acc)}
-.tiles{gap:14px}
-.tile{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:18px 18px 18px 22px;background:linear-gradient(135deg,color-mix(in srgb,var(--g,var(--acc)) 24%,var(--panel)),var(--panel) 70%);box-shadow:0 10px 26px rgba(8,5,30,.32);transition:transform .15s,box-shadow .15s,border-color .15s}
-.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--g,var(--acc))}
-.tile::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:var(--g,var(--acc));opacity:.16;filter:blur(6px)}
-.tile:hover{transform:translateY(-3px);border-color:var(--g);box-shadow:0 14px 32px rgba(8,5,30,.45),0 0 0 1px var(--g)}
-.tile b{font-size:17px}
-.tile .tag{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--txt);margin-left:6px}
-.tile .note{color:var(--mut)}
-@media(max-width:760px){.topbar{padding:9px 12px}.tile{border-radius:18px}}
-@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+@media(max-width:760px){.topbar{padding:9px 12px}}
