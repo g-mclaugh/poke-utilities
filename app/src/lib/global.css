@@ -221,3 +221,5 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-off
   .topbar .drop.mega .col{min-width:210px}
 }
 @media(min-width:761px){.topbar .grp.games{position:static}.topbar .drop.mega{left:auto;right:16px;top:calc(100% - 4px)}}
+/* wide screens: the Games panel opens right under its button */
+@media(min-width:1100px){.topbar .grp.games{position:relative}.topbar .drop.mega{left:-14px;right:auto;top:calc(100% + 6px)}}
