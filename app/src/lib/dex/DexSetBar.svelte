@@ -2,7 +2,7 @@
   import { GAMES, gameLabel } from './model';
   import type { Dex } from './dex.svelte';
   import { toast } from '#lib/toast';
-  let { dex, onrules, onbackup }: { dex: Dex; onrules: () => void; onbackup: () => void } = $props();
+  let { dex, onrules, onbackup, onshare }: { dex: Dex; onrules: () => void; onbackup: () => void; onshare: () => void } = $props();
   let armed = $state(false);
   const whereText = $derived(dex.where === 'any' ? 'Anywhere' : dex.where === 'home' ? 'Only Pokémon Home' : dex.scope === 'home' ? 'Only inside a game' : `Only inside ${gameLabel(dex.scope)}`);
   const canMigrate = $derived(dex.kind === 'shiny' && dex.scope === 'home' && dex.legacyCount > 0 && dex.roster.length > 0);
@@ -26,6 +26,7 @@
     </select>
   </label>
   <button type="button" class="chip rules" onclick={onrules} title="Choose where this dex looks for your Pokémon">⚙ Counts: <b>{whereText}{dex.claim ? ' · once each' : ''}</b></button>
+  <button type="button" class="chip" disabled={!dex.model} onclick={onshare} title="Make a picture of this dex to copy, save or send">📷 Share</button>
   {#if dex.legacyCount > 0 || dex.progress.snaps.length}<button type="button" class="chip" onclick={onbackup} title="Backup and restore points for dex progress saved the old way">Old progress backup</button>{/if}
 </div>
 {#if canMigrate}

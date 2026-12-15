@@ -10,6 +10,7 @@
   import DexStage from '#lib/dex/DexStage.svelte';
   import DexPanel from '#lib/dex/DexPanel.svelte';
   import DexRules from '#lib/dex/DexRules.svelte';
+  import DexShare from '#lib/dex/DexShare.svelte';
   import DexBackup from '#lib/dex/DexBackup.svelte';
   import MonEditor from '#lib/collection/MonEditor.svelte';
   import { saveMon, newMonRemembered } from '#lib/collection/store';
@@ -25,6 +26,7 @@
   let adding = $state<Mon | null>(null);
   let rules = $state(false);
   let backup = $state(false);
+  let share = $state(false);
   const title = $derived((dex.kind === 'reg' ? '' : 'Shiny ') + 'Living Dex' + (dex.scope !== 'home' ? ' · ' + gameLabel(dex.scope) : ''));
   function add(e: Entry) {
     const d = dex.addDraft(e);
@@ -39,7 +41,7 @@
     <h1>{title}</h1>
     <p class="note">{dex.kind === 'reg' ? 'Track every Pokémon, box by box.' : 'Track every shiny, box by box.'} It fills itself from <a href={resolve('/collection', {})}>My collection</a>; where each Pokémon is kept decides which dex counts it.</p>
   </header>
-  <DexSetBar {dex} onrules={() => (rules = true)} onbackup={() => (backup = true)} />
+  <DexSetBar {dex} onrules={() => (rules = true)} onbackup={() => (backup = true)} onshare={() => (share = true)} />
   <DexSummary {dex} />
   <DexViews {dex} />
   <DexTools {dex} />
@@ -49,6 +51,7 @@
 
 <DexPanel {dex} onadd={add} />
 {#if rules}<DexRules {dex} onclose={() => (rules = false)} />{/if}
+{#if share && dex.model}<DexShare {dex} onclose={() => (share = false)} />{/if}
 {#if backup}<DexBackup {dex} onclose={() => (backup = false)} />{/if}
 {#if adding}<MonEditor bind:mon={adding} onsave={save} onclose={() => (adding = null)} />{/if}
 
