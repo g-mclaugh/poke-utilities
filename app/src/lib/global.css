@@ -235,3 +235,8 @@ select option,select optgroup{background:var(--panel);color:var(--txt)}
 .page h2{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 aside h1,.calcbox h1{font-size:16px;letter-spacing:0;font-weight:700;margin:0 0 2px}
 .page{padding-top:32px}
+
+/* native dropdown lists: dark popup so the light option text stays readable */
+select{color-scheme:dark}
+select option,select optgroup{background:#252050;color:#f1eefc}
+select option:disabled{color:#a39fcb}
