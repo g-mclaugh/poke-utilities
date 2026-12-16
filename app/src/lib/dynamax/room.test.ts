@@ -39,3 +39,16 @@ describe('room snapshot -> run', () => {
     expect(r.hearts).not.toBe(99); expect(r.battle).toBe(1); expect(r.members[1].mon).toBeNull();
   });
 });
+
+import { stagesFromRoom } from './room.svelte';
+describe('room map -> stages', () => {
+  it('carries types, links, crossroads, encounters and the path taken', () => {
+    const st = stagesFromRoom({ map: rows, taken: [1, null, null], lair: { links: [[[0, 1], [1, 2]]], cross: [{ sources: [[0, 0]] }], events: [{ f: 0, ks: [0], j: 1, kind: 'berries' }, { f: 0, k: 1, j: null, kind: 'scientist' }] } });
+    expect(st.map((s) => s.options.length)).toEqual([2, 4, 4, 1]);
+    expect(st[0].options.map((o) => o.type)).toEqual(['fire', 'water']);
+    expect(st[0].chosen).toBe(1);
+    expect(st[0].options[0].links).toEqual([0, 1]); expect(st[0].options[0].cross).toBe(true);
+    expect(st[0].options[0].linkEvents).toEqual({ 1: 'berries' });
+    expect(st[0].options[1].post).toBe('scientist');
+  });
+});

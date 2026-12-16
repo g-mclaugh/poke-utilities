@@ -12,7 +12,7 @@
    * One path of the lair, edited in place: tap a type, optionally a species, and (for the first two rows) which paths above it leads to.
    * Everything is one tap except typing a species name.
    */
-  let { run, f, k, map, canTake = false, go = false }: { run: Run; f: number; k: number; map: ReturnType<Advisor['adviseMap']>; canTake?: boolean; go?: boolean } = $props();
+  let { run, f, k, map, canTake = false, go = false, full = false }: { run: Run; f: number; k: number; map: ReturnType<Advisor['adviseMap']>; canTake?: boolean; go?: boolean; full?: boolean } = $props();
   const adv = $derived(run.advisor!);
   const st = $derived(run.route[f]);
   const o = $derived(st.options[k] ?? { mon: null, type: null, event: null });
@@ -41,7 +41,7 @@
   }
 </script>
 
-<div class="tile" class:wide={typing} class:bossy={toBoss} style:grid-column={typing || toBoss ? '1 / -1' : `${k * span + 1} / span ${span}`} style:width={typing || toBoss ? '100%' : span === 1 ? '100%' : `calc((100% - ${(span - 1) * 6}px) / ${span})`} class:taken={st.chosen === k} class:best={st.chosen == null && bestK === k} class:ghost={!run.reachable(f, k)}
+<div class="tile" class:wide={typing} class:bossy={toBoss} style:grid-column={typing || toBoss || full ? '1 / -1' : `${k * span + 1} / span ${span}`} style:width={typing || toBoss || full ? '100%' : span === 1 ? '100%' : `calc((100% - ${(span - 1) * 6}px) / ${span})`} class:taken={st.chosen === k} class:best={st.chosen == null && bestK === k} class:ghost={!run.reachable(f, k)}
   style:--tc={o.type ? TCOL[o.type] : undefined} role="group" aria-label={`Path ${letters[k]}${o.type ? ', ' + o.type : ''}${m ? ', ' + displayName(m) : ''}`}>
   <div class="top">{#if !toBoss}<b class="ltr">{letters[k]}</b>{/if}
     {#if edgeOk}<button type="button" class="evb" class:on={!!edge} aria-label={`Encounter on the way to path ${letters[k]}: ${edge ?? 'none'}. Tap to change`} title="Encounter on the way to this path (tap: none, berries, scientist, backpacker)" onclick={cycleEdge}>{edge ? EV_ICON[edge] : '＋'}</button>{/if}

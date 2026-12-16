@@ -1,8 +1,9 @@
 <script lang="ts">
   import MonBadge from './MonBadge.svelte';
+  import LairMap from './LairMap.svelte';
   import type { Advisor } from './advisor';
-  import type { RoomSnapshot } from './room.svelte';
-  import { ROW_SIZES, HP_FRAC, type HpState, type Mon } from './types';
+  import { stagesFromRoom, type RoomSnapshot } from './room.svelte';
+  import { HP_FRAC, type HpState, type Mon } from './types';
 
   /** The whole raid on one screen, read-only: it only shows what the consoles in the room send. */
   let { snap, advisor, slot }: { snap: RoomSnapshot; advisor: Advisor; slot: number | null } = $props();
@@ -14,8 +15,6 @@
     const f = hp / max; return f <= 0.02 ? 'fainted' : f >= 0.97 ? 'full' : f > 0.5 ? 'green' : f > 0.2 ? 'yellow' : 'red';
   };
   const HPCOL: Record<HpState, string> = { full: '#34d399', green: '#86efac', yellow: '#facc15', red: '#f87171', fainted: '#64748b' };
-  const TCOL: Record<string, string> = { normal: '#9fa19f', fire: '#e62829', water: '#2980ef', grass: '#3fa129', electric: '#fac000', ice: '#3dcef3', fighting: '#ff8000', poison: '#9141cb', ground: '#915121', flying: '#81b9ef', psychic: '#ef4179', bug: '#91a119', rock: '#afa981', ghost: '#704170', dragon: '#5060e1', dark: '#624d4e', steel: '#60a1b8', fairy: '#ef70ef' };
-  const EV: Record<string, string> = { berries: '🍓', scientist: '🔬', backpacker: '🎒' };
 
   const boss = $derived(sh.bosses?.length === 1 ? mon(sh.bosses[0]) : null);
   const fightNo = $derived(sh.fightNo ?? 0);
@@ -33,18 +32,7 @@
     return { p, name: sh.names?.[p] ?? `Player ${p + 1}`, mon: pm, feeding: !!v?.me, hp: f == null ? ('full' as HpState) : hpState(f, 1), known: f != null, v };
   }));
 
-  // the map, drawn bottom to top as in the console: fights 1-3 then the boss
-  const W = 560, H = 330;
-  const px = (f: number, k: number) => ((k + 1) / (ROW_SIZES[f] + 1)) * W;
-  const py = (f: number) => H - 30 - f * ((H - 60) / 3);
-  const types = (f: number, k: number) => ((sh.map?.[f]?.[k]?.type ?? '') as string).toLowerCase();
-  const links = $derived.by(() => {
-    const out: { f: number; k: number; j: number }[] = [];
-    for (let f = 0; f < 3; f++) (sh.lair?.links?.[f] ?? []).forEach((js, k) => js.forEach((j) => out.push({ f, k, j })));
-    return out;
-  });
-  const evOn = (f: number, k: number, j: number) => (sh.lair?.events ?? []).find((e) => e.f === f && (e.k === k || e.ks?.includes(k)) && e.j === j)?.kind;
-  const crossAt = (f: number, k: number) => (sh.lair?.cross ?? []).some((c) => c.sources.some(([ff, kk]) => ff === f && kk === k));
+  const stages = $derived(stagesFromRoom(sh));
   const haveMap = $derived(Array.isArray(sh.map) && sh.map.length >= 3);
 
   // advice for the player the viewer chose, from that player's own console feed
@@ -79,22 +67,7 @@
     <section class="dm-card">
       <h3>Lair map</h3>
       {#if !haveMap}<p class="dm-note">Waiting for a console to read the map.</p>{:else}
-        <svg viewBox="0 0 {W} {H}" role="img" aria-label="Lair map">
-          {#each links as l}
-            <line x1={px(l.f, l.k)} y1={py(l.f)} x2={px(l.f + 1, l.j)} y2={py(l.f + 1)} class="ln" class:taken={sh.taken?.[l.f] === l.k && (sh.taken?.[l.f + 1] ?? l.j) === l.j} />
-            {#if evOn(l.f, l.k, l.j)}<text x={(px(l.f, l.k) + px(l.f + 1, l.j)) / 2} y={(py(l.f) + py(l.f + 1)) / 2 + 5} text-anchor="middle" font-size="15">{EV[evOn(l.f, l.k, l.j)!] ?? '•'}</text>{/if}
-          {/each}
-          {#each [0, 1, 2, 3] as f}
-            {#each Array(ROW_SIZES[f]) as _, k}
-              {@const t = types(f, k)}
-              <g class:now={fightNo === f + 1 && sh.taken?.[f] === k} class:took={f < 3 && sh.taken?.[f] === k}>
-                {#if crossAt(f, k)}<rect x={px(f, k) - 19} y={py(f) - 19} width="38" height="38" transform="rotate(45 {px(f, k)} {py(f)})" class="cross" />{/if}
-                <circle cx={px(f, k)} cy={py(f)} r={f === 3 ? 20 : 16} fill={TCOL[t] ?? '#33405f'} class="nd" />
-                <text x={px(f, k)} y={py(f) + 4} text-anchor="middle" font-size="10" font-weight="800" fill="#0b1020">{f === 3 ? 'BOSS' : t ? t.slice(0, 3).toUpperCase() : '?'}</text>
-              </g>
-            {/each}
-          {/each}
-        </svg>
+        <LairMap stages={stages} />
       {/if}
     </section>
 
@@ -138,13 +111,6 @@
   @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
   .top .hearts i { font-style: normal; color: #f43f5e; font-size: 20px; margin-right: 2px; }
   .top .hearts i.off { opacity: .2; filter: grayscale(1); }
-  svg { width: 100%; height: auto; display: block; }
-  .ln { stroke: #3b4a73; stroke-width: 2; }
-  .ln.taken { stroke: #facc15; stroke-width: 3.5; }
-  .nd { stroke: #0b1020; stroke-width: 2; }
-  .took .nd { stroke: #facc15; stroke-width: 3.5; }
-  .now .nd { stroke: #fff; stroke-width: 4; }
-  .cross { fill: none; stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 4 3; }
   .mem { padding: 8px 0; border-top: 1px solid var(--line); }
   .mem:first-of-type { border-top: 0; }
   .mem.me { background: #1b2540; margin: 0 -8px; padding: 8px; border-radius: 10px; }
