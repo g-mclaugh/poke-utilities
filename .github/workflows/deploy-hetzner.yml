@@ -19,7 +19,7 @@ jobs:
         working-directory: app
         run: |
           npm ci
-          BASE_PATH= npx vite build
+          VITE_ASSET_BASE= BASE_PATH= npx vite build
       - name: Set up SSH
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
