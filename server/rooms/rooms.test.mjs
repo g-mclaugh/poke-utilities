@@ -32,6 +32,13 @@ test('rooms expire when idle and the cap holds', () => {
   assert.equal(rs.get(r.code), null); rs.sweep(); assert.equal(rs.map.size, 0);
 });
 
+test('a room nobody ever writes to still expires', () => {
+  const rs = new Rooms(); const r = rs.create(1000);
+  assert.equal(r.touched, 1000); assert.equal(r.created, 1000);
+  assert.ok(r.expired(1000 + LIMITS.idleMs + 1)); assert.ok(!r.expired(1000 + LIMITS.idleMs - 1));
+  rs.sweep(1000 + LIMITS.idleMs + 1); assert.equal(rs.map.size, 0);
+});
+
 test('end to end over HTTP and SSE', async () => {
   const server = makeServer(); await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const base = 'http://127.0.0.1:' + server.address().port;

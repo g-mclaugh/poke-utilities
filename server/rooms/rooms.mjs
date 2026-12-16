@@ -18,7 +18,9 @@ const newKey = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET
 
 export class Room {
   constructor(code, now = Date.now()) {
-    this.code = code; this.key = newKey(); // the code lets anyone read; only a console that has the key can write this.created = now; this.touched = now;
+    // the code lets anyone read; only a console that has the key can write
+    this.code = code; this.key = newKey();
+    this.created = now; this.touched = now;
     this.shared = {};      // key -> { v, t, src }
     this.players = {};     // slot -> { v, t }
     this.rev = 0;
