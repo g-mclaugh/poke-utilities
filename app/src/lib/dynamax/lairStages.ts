@@ -26,13 +26,14 @@ export function lairFromStages(stages: RouteStage[], opts: { best?: number[] | n
 }
 
 /** The room's map is already in the layout's own shape. */
-export function lairFromRoom(sh: RoomSnapshot['shared']): LairInput {
+export function lairFromRoom(sh: RoomSnapshot['shared'], opts: { best?: number[] | null; chosen?: (number | null)[] | null; cur?: number | null } = {}): LairInput {
   return {
     types: [0, 1, 2, 3].map((f) => (sh.map?.[f] ?? []).map((c) => (c?.type ?? '').toLowerCase() || null)),
     links: sh.lair?.links ?? null,
     cross: sh.lair?.cross ?? [],
     events: sh.lair?.events ?? [],
-    chosen: [0, 1, 2, 3].map((f) => (f < 3 ? sh.taken?.[f] ?? null : null)),
-    cur: Math.max(0, Math.min(3, sh.fightNo ?? 0))
+    best: opts.best ?? null,
+    chosen: opts.chosen ?? [0, 1, 2, 3].map((f) => (f < 3 ? sh.taken?.[f] ?? null : null)),
+    cur: opts.cur ?? Math.max(0, Math.min(3, sh.fightNo ?? 0))
   };
 }

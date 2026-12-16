@@ -11,7 +11,7 @@
    * "Right now" for one player of a room, from the console page's own advice code (core/logic.js) run on that player's console state:
    * the same draft pick, move scores, Dynamax call, swap, path, backpacker and scientist advice the console shows, read-only.
    */
-  let { snap, slot, advisor }: { snap: RoomSnapshot; slot: number; advisor: Advisor } = $props();
+  let { snap, slot, advisor, out = $bindable({}) }: { snap: RoomSnapshot; slot: number; advisor: Advisor; out?: { best?: number[] | null; chosen?: (number | null)[] | null; cur?: number | null; mates?: any[] } } = $props();
 
   const L = makeConsoleLogic();
   const data = $derived(advisor.d);
@@ -19,17 +19,24 @@
   const mon = (id?: string | null) => (id ? advisor.mon(id) ?? null : null);
   const pct = (x: number | null | undefined) => (x == null ? null : Math.round(Math.max(0, Math.min(1, x)) * 100));
   const standing = (p: number) => (p >= 50 ? `top ${Math.max(1, 100 - p)}%` : `bottom ${Math.max(1, p)}%`);
+  const dep = (_: unknown) => 0;     // reads a derived value so this one recomputes after it
   const guard = <T,>(f: () => T): T | null => { try { return f(); } catch { return null; } };
 
   // the phase sticks through animations (the screen reads 'other' while the battle UI is hidden)
   const scr = $derived.by(() => { const s = inp?.s; return !s ? '' : s.phase && s.phase !== 'start' ? s.phase : s.screen; });
-  const fight = $derived(inp && scr === 'battle' ? guard(() => L.computeFight(inp.s, inp.ctl, data, inp.memo)) : null);
+  // the console plans the route on every refresh, and its swap and trade advice is judged against that route: do the same
+  const route = $derived(inp ? guard(() => L.compute(inp.s, inp.ctl, data, inp.foes)) : null);
+  const team = $derived(inp ? (dep(route), guard(() => L.computeTeam(inp.s, inp.ctl, data, inp.foes, inp.memo))) : null);
+  $effect(() => {
+    const r = route;
+    out = { best: r?.ok && r.source === 'map' ? r.path : null, chosen: r?.ok && r.source === 'map' ? r.chosen ?? null : null, cur: r?.ok && r.source === 'map' ? r.row : null, mates: team?.mates ?? [] };
+  });
+  const fight = $derived(inp && scr === 'battle' ? (dep(route), guard(() => L.computeFight(inp.s, inp.ctl, data, inp.memo))) : null);
   const pick = $derived(inp && scr === 'pick' ? guard(() => L.computePick(inp.s, inp.ctl, data, inp.memo)) : null);
   const f2 = $derived.by(() => { const o = { ...(inp?.foes ?? {}) }; const s = inp?.s; if (s?.swap?.new) o[String(s.fight_no || 0)] = s.swap.new; return o; });
-  const swap = $derived(inp && (scr === 'swap' || scr === 'catch') ? guard(() => L.computeSwap(inp.s, inp.ctl, data, f2)) : null);
-  const items = $derived(inp && scr === 'items' && inp.s.encounter?.offer ? guard(() => L.computeItems({ ...inp.s, encounter: { offer: inp.s.encounter.offer.filter(Boolean) } }, inp.ctl, data, inp.memo)) : null);
-  const sci = $derived(inp && scr === 'scientist' ? guard(() => L.computeScientist(inp.s, inp.ctl, data)) : null);
-  const route = $derived(inp && scr === 'route' ? guard(() => L.compute(inp.s, inp.ctl, data, inp.foes)) : null);
+  const swap = $derived(inp && (scr === 'swap' || scr === 'catch') ? (dep(route), guard(() => L.computeSwap(inp.s, inp.ctl, data, f2))) : null);
+  const items = $derived(inp && scr === 'items' && inp.s.encounter?.offer ? (dep(route), guard(() => L.computeItems({ ...inp.s, encounter: { offer: inp.s.encounter.offer.filter(Boolean) } }, inp.ctl, data, inp.memo))) : null);
+  const sci = $derived(inp && scr === 'scientist' ? (dep(route), guard(() => L.computeScientist(inp.s, inp.ctl, data))) : null);
   const ranks = (id: string) => (inp ? guard(() => L.ranksOf(inp.s, inp.ctl, id)) : null);
   const grade = (p: number | null | undefined) => (p == null ? '' : p >= 90 ? 'Excellent' : p >= 75 ? 'Great' : p >= 55 ? 'Good' : p >= 35 ? 'Fair' : 'Weak');
 

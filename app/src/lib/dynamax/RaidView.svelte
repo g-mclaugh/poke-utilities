@@ -34,6 +34,8 @@
     return { p, name: sh.names?.[p] ?? `Player ${p + 1}`, mon: pm, feeding: !!v?.me, hp: f == null ? ('full' as HpState) : hpState(f, 1), known: f != null, v };
   }));
 
+  // what the console's advice code works out for the chosen player: the suggested route, and what each real teammate should do
+  let adviceOut = $state<{ best?: number[] | null; chosen?: (number | null)[] | null; cur?: number | null; mates?: { name: string; mon?: string | null; label?: string | null; move?: string | null; tag?: string; why?: string }[] }>({});
   const haveMap = $derived(Array.isArray(sh.map) && sh.map.length >= 3);
 
   // advice for the player the viewer chose, from that player's own console feed
@@ -68,7 +70,7 @@
     <section class="dm-card">
       <h3>Lair map</h3>
       {#if !haveMap}<p class="dm-note">Waiting for a console to read the map.</p>{:else}
-        <LairMap input={lairFromRoom(sh)} />
+        <LairMap input={lairFromRoom(sh, slot != null && mine?.v?.view ? { best: adviceOut.best, chosen: adviceOut.chosen, cur: adviceOut.cur } : {})} />
       {/if}
     </section>
 
@@ -83,7 +85,7 @@
       {#if slot != null}
         <h3 style="margin-top:14px">For player {slot + 1}{mine?.mon ? ` · ${mine.name}` : ''}</h3>
         {#if mine?.v?.view}
-          <ConsoleAdvice {snap} {slot} {advisor} />
+          <ConsoleAdvice {snap} {slot} {advisor} bind:out={adviceOut} />
         {:else if advice}
           <div class="dm-banner go"><b class="big">{advice.headline}</b>{advice.dyn.text}</div>
           {#each advice.rows.filter((r) => !r.out).slice(0, 4) as r (r.move)}
@@ -102,6 +104,10 @@
         <div class="mem" class:me={slot === t.p}>
           <div class="dm-row" style="justify-content:space-between"><b>{t.name}</b><span class="dm-note">{t.feeding ? 'console' : t.mon ? '' : 'not seen'}</span></div>
           {#if t.mon}<MonBadge mon={t.mon} size={40} />{/if}
+          {#if slot != null && mine?.v?.view && t.p !== slot}
+            {@const m = adviceOut.mates?.find((x) => x.name === t.name)}
+            {#if m?.label}<p class="dm-note mate">→ {m.label}{#if m.tag} <span>· {m.tag}</span>{/if}</p>{:else if m?.why}<p class="dm-note mate">{m.why}</p>{/if}
+          {/if}
           {#if t.known}<div class="dm-bar" style="margin-top:6px"><i style="width:{Math.round(HP_FRAC[t.hp] * 100)}%;background:{HPCOL[t.hp]}"></i></div>{/if}
         </div>
       {/each}
@@ -118,4 +124,5 @@
   .mem:first-of-type { border-top: 0; }
   .mem.me { background: #1b2540; margin: 0 -8px; padding: 8px; border-radius: 10px; }
   .row { padding: 4px 0; }
+  .mate { margin: 4px 0 0; color: var(--txt); } .mate span { color: var(--mut); }
 </style>
