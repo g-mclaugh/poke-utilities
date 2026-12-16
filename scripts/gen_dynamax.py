@@ -170,6 +170,8 @@ def entry(e, boss):
     st, pid, w, nfe = base[n]
     suffix = e['img'].split('-')[1] if '-' in e['img'] else ''
     form = {'a': 'Alolan', 'g': 'Galarian', 'm': 'Midnight', 'b': 'Blue-Striped', 'e': 'East Sea', 'gi': ''}.get(suffix, '')
+    if e['slug'] == 'basculin' and not form:
+        form = 'Red-Striped'      # the plain one is red-striped: named, so it is never read as "Basculin, either form"
     return dict(
         id=e['img'], slug=e['slug'], dex=int(e['img'].split('-')[0]), name=e['name'], form=form, gmax=suffix == 'gi',
         types=e['types'], ability=e['ability'], level=e['level'], moves=e['moves'], stats=st, weight=w, nfe=nfe, boss=boss)

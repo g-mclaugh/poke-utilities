@@ -388,7 +388,10 @@ describe('round 3 advice', () => {
 describe('forms', () => {
   it('every form rental has its own sprite, not the base species art', async () => {
     const { spriteFile } = await import('./types');
-    for (const m of d.rentals.filter((x) => x.form)) expect(spriteFile(m), m.id).not.toBe(`${m.dex}.png`);
+    // Red-Striped Basculin is the species' default form: its art is the base sprite
+    for (const m of d.rentals.filter((x) => x.form && x.form !== 'Red-Striped')) expect(spriteFile(m), m.id).not.toBe(`${m.dex}.png`);
+    const bas = d.rentals.filter((x) => x.dex === 550).map(spriteFile);
+    expect(new Set(bas).size).toBe(2);
     const lyc = d.rentals.filter((x) => x.dex === 745).map(spriteFile);
     expect(new Set(lyc).size).toBe(2);
   });
