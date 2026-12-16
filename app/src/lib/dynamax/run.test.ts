@@ -500,7 +500,7 @@ describe('a crossroads after fight 2', () => {
     r.setOption(0, 0, { type: 'fire' }); r.setOption(0, 1, { type: 'ice' });
     r.toggleLink(0, 0, 1); r.toggleLink(0, 1, 2);
     // fight 2's path 1 leads through a crossroads to fights 3B and 3C, with a scientist on the way into the crossroads and a backpacker on the line to 3C
-    r.toggleLink(1, 1, 1); r.toggleLink(1, 1, 2); r.setCross(1, 1, true); r.setPost(1, 1, 'scientist'); r.setEdge(1, 1, 2, 'backpacker');
+    r.setXr(1, 0); r.toggleXrTarget(0, 1); r.toggleXrTarget(0, 2); r.setPost(1, 1, 'scientist'); r.setEdge(1, 1, 2, 'backpacker');
     r.take(0, 0); r.nextBattle(); r.battle = 2; r.fightDone = false;      // fight 1 done, now in fight 2 via path B of row 2
     r.take(1, 1);
     r.defeated();
@@ -513,5 +513,19 @@ describe('a crossroads after fight 2', () => {
     expect(r.tab).toBe('after');                                           // it has to be dealt with before the fight
     r.eventDone = true; r.nextBattle();
     expect(r.battle).toBe(3); expect(r.fightDone).toBe(false); expect(r.tab).toBe('fight');
+  });
+});
+
+describe('the two crossroads after fight 2', () => {
+  it('every fight-2 path enters one, and a crossroads shares its way on with all its paths', () => {
+    const r = solo();
+    expect([0, 1, 2, 3].map((k) => r.xrOf(k))).toEqual([0, 0, 1, 1]);
+    r.toggleXrTarget(0, 0); r.toggleXrTarget(0, 1); r.toggleXrTarget(1, 2); r.toggleXrTarget(1, 3);
+    expect(r.route[1].options.map((o) => o.links)).toEqual([[0, 1], [0, 1], [2, 3], [2, 3]]);
+    r.setXr(1, 1);                                              // path B now enters crossroads 2 and takes over its fight-3 paths
+    expect(r.route[1].options[1].links).toEqual([2, 3]); expect(r.xrTargets(0)).toEqual([0, 1]);
+    r.setEdge(1, 2, 3, 'backpacker');                           // the line out of crossroads 2 is one line for every path that enters it
+    expect([1, 2, 3].map((k) => r.route[1].options[k].linkEvents?.[3])).toEqual(['backpacker', 'backpacker', 'backpacker']);
+    expect(r.route[1].options.every((o) => o.cross)).toBe(true);
   });
 });

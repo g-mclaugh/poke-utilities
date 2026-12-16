@@ -7,7 +7,7 @@ export interface RoomSnapshot {
   code: string; rev: number;
   shared: {
     map?: { type?: string | null }[][]; bosses?: string[]; fightNo?: number; results?: unknown; taken?: (number | null)[]; hearts?: number;
-    lair?: { links?: number[][][]; cross?: { sources: [number, number][] }[]; events?: { f: number; k?: number; ks?: number[]; j: number | null; kind: string }[] };
+    lair?: { links?: number[][][]; cross?: { sources: [number, number][]; id?: number }[]; events?: { f: number; k?: number; ks?: number[]; j: number | null; kind: string }[] };
     names?: (string | null)[]; foe?: string | null; foeHp?: number | null; turn?: number; weather?: string | null; terrain?: string | null; foeStatus?: string | null;
     phase?: string;
   };

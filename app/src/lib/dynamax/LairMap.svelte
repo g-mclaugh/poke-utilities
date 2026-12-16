@@ -1,15 +1,18 @@
 <script lang="ts">
   import { layoutLair, type LairInput, type LairMark } from './lair';
   import { TCOL } from '#lib/types';
+  import { asset } from '#lib/config';
   import type { RouteEvent } from './types';
 
   /**
    * Paints the shared lair layout (lair.ts: the same code that draws the console's map). Read-only for a room; for a solo run `onselect`
    * and `onmark` make the paths and the encounter badges tappable. `startEvents` are the encounters on the two lines out of the start.
    */
-  let { input, selected = null, startEvents = null, onselect, onmark, onstart }: {
+  let { input, selected = null, selectedCross = null, startEvents = null, onselect, onmark, onstart, oncross }: {
     input: LairInput;
     selected?: [number, number] | null;
+    selectedCross?: number | null;
+    oncross?: (id: number) => void;
     startEvents?: (RouteEvent | null)[] | null;
     onselect?: (f: number, k: number) => void;
     onmark?: (m: LairMark) => void;
@@ -21,20 +24,30 @@
   const lay = $derived(layoutLair(input, { W, H, pad: 30, slots: edit }));
   const EV: Record<string, string> = { berries: '🍓', scientist: '🧪', backpacker: '🎒' };
   const node = (f: number, k: number) => lay.nodes.find((n) => n.f === f && n.k === k)!;
-  // a path whose links are not known yet gets faint guide lines to every path above it, so the editor never shows loose dots
-  const guides = $derived(!edit ? [] : lay.nodes.filter((n) => n.f < 3 && !(input.links?.[n.f]?.[n.k]?.length)).flatMap((n) => lay.nodes.filter((m) => m.f === n.f + 1).map((m) => ({ x1: n.x, y1: n.y, x2: m.x, y2: m.y }))));
+  const xguides = $derived(!edit ? [] : lay.crosses.filter((c) => !c.to.length).flatMap((c) => lay.nodes.filter((m) => m.f === 2).map((m) => ({ x1: c.x, y1: c.y, x2: m.x, y2: m.y }))));
+  const boss = $derived(lay.nodes.find((n) => n.f === 3)!);
+  // a path whose way on is not known yet gets a faint guide line, so the editor never shows loose dots
+  const guides = $derived(!edit ? [] : [
+    ...lay.nodes.filter((n) => n.f === 0 && !(input.links?.[0]?.[n.k]?.length)).flatMap((n) => lay.nodes.filter((m) => m.f === 1).map((m) => ({ x1: n.x, y1: n.y, x2: m.x, y2: m.y }))),
+    ...lay.nodes.filter((n) => n.f === 2 && !(input.links?.[2]?.[n.k]?.length)).map((n) => ({ x1: n.x, y1: n.y, x2: boss.x, y2: boss.y }))
+  ]);
   const startY = H - 12, startX = (W + 30 - 10) / 2 + 0;
   const label = (f: number, t: string | null) => (f === 3 ? 'BOSS' : t ? t.slice(0, 3).toUpperCase() : '?');
 </script>
 
 <svg viewBox="0 0 {W} {H}" role="img" aria-label="Lair map, drawn from the bottom up" class:edit>
   {#each guides as g}<line {...g} class="ln guess" />{/each}
+  {#each xguides as g}<line {...g} class="ln guess" />{/each}
   {#each lay.segments as s}<line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} class="ln" class:lit={s.lit} class:walked={s.walked} />{/each}
   {#if edit}
     {#each [0, 1] as j}<line x1={startX} y1={startY - 14} x2={node(0, j).x} y2={node(0, j).y} class="ln" class:walked={input.chosen?.[0] === j} />{/each}
   {/if}
   {#each lay.crosses as c}
-    <rect x={c.x - 9} y={c.y - 9} width="18" height="18" transform="rotate(45 {c.x} {c.y})" class="xr"><title>Crossroads: you choose a path again here</title></rect>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <g class="xg" class:sel={selectedCross === c.id} onclick={() => oncross?.(c.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && oncross?.(c.id)} role={oncross ? 'button' : undefined} tabindex={oncross ? 0 : undefined} aria-label={`Crossroads ${c.id + 1}`}>
+      <rect x={c.x - 14} y={c.y - 14} width="28" height="28" transform="rotate(45 {c.x} {c.y})" class="xr"><title>Crossroads {c.id + 1}: you choose a path again here</title></rect>
+      <text x={c.x} y={c.y + 4} text-anchor="middle" font-size="12" font-weight="800" class="xn">{c.id + 1}</text>
+    </g>
   {/each}
   {#each lay.marks as m}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -60,7 +73,11 @@
        onclick={() => onselect?.(n.f, n.k)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onselect?.(n.f, n.k)} role={onselect ? 'button' : undefined} tabindex={onselect ? 0 : undefined}
        aria-label={`${n.f === 3 ? 'Boss' : `Fight ${n.f + 1} path ${'ABCD'[n.k]}`}${n.type ? ', ' + n.type : ', not set'}`}>
       <circle cx={n.x} cy={n.y} r={n.f === 3 ? 28 : 24} fill={n.type ? TCOL[n.type] ?? '#33405f' : '#33405f'} />
-      <text x={n.x} y={n.y + 4} text-anchor="middle" font-size={n.f === 3 ? 13 : 12} font-weight="800" fill="#0b1020">{label(n.f, n.type)}</text>
+      {#if n.f < 3 && n.type}
+        <image href={asset(`types/${n.type}.png`)} x={n.x - 15} y={n.y - 15} width="30" height="30" />
+      {:else}
+        <text x={n.x} y={n.y + 4} text-anchor="middle" font-size={n.f === 3 ? 13 : 16} font-weight="800" fill="#0b1020">{label(n.f, n.type)}</text>
+      {/if}
       {#if n.f < 3}<text x={n.x} y={n.y - 29} text-anchor="middle" font-size="10" fill="#94a3b8">{'ABCD'[n.k]}</text>{/if}
     </g>
   {/each}
@@ -74,6 +91,9 @@
   .ln.lit { stroke: #22e06b; stroke-width: 6; stroke-dasharray: 2 11; stroke-linecap: round; opacity: 1; }
   .ln.walked { stroke: #fff; stroke-width: 5; opacity: 1; }
   .xr { fill: #2b3150; stroke: #8b93b8; stroke-width: 2; }
+  .xn { fill: #e2e8f0; }
+  .xg[role='button'] { cursor: pointer; }
+  .xg.sel .xr { stroke: #facc15; stroke-width: 4; }
   .nd circle { stroke: #0b1020; stroke-width: 3; }
   .nd.took circle { stroke: #fff; stroke-width: 5; }
   .nd.bestn circle { stroke: #22e06b; stroke-width: 5; }

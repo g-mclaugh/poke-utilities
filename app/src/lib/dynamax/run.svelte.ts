@@ -128,6 +128,9 @@ export class Run {
     }
   }
   private load() {
+    try { this.loadInner(); } finally { this.route[1]?.options.forEach((o) => { o.cross = true; }); }
+  }
+  private loadInner() {
     try {
       let s = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (!s) {
@@ -170,7 +173,7 @@ export class Run {
       this.lost = !!s.lost;
       this.pending = s.pending && typeof s.pending.k === 'number' && (s.pending.kind === 'finish' || s.pending.kind === 'recharge') ? s.pending : null;
       if (Array.isArray(s.route) && s.route.length === FORKS) {
-        this.route = s.route.map((st: RouteStage) => ({ options: (st.options ?? []).slice(0, 4).map((o) => ({ mon: o.mon && a.mon(o.mon) ? o.mon : null, type: o.type ?? null, event: o.event ?? null, links: Array.isArray(o.links) ? o.links.filter((x) => Number.isInteger(x) && x >= 0 && x < 4) : [], linksGuess: !!o.linksGuess, linkEvents: Object.fromEntries(Object.entries(o.linkEvents ?? {}).filter(([, v]) => v === 'berries' || v === 'scientist' || v === 'backpacker')), cross: !!o.cross, post: o.post === 'berries' || o.post === 'scientist' || o.post === 'backpacker' ? o.post : null })), chosen: typeof st.chosen === 'number' && st.options?.[st.chosen] ? st.chosen : null, pre: st.pre === 'berries' || st.pre === 'scientist' || st.pre === 'backpacker' ? st.pre : null }));
+        this.route = s.route.map((st: RouteStage) => ({ options: (st.options ?? []).slice(0, 4).map((o) => ({ mon: o.mon && a.mon(o.mon) ? o.mon : null, type: o.type ?? null, event: o.event ?? null, links: Array.isArray(o.links) ? o.links.filter((x) => Number.isInteger(x) && x >= 0 && x < 4) : [], linksGuess: !!o.linksGuess, linkEvents: Object.fromEntries(Object.entries(o.linkEvents ?? {}).filter(([, v]) => v === 'berries' || v === 'scientist' || v === 'backpacker')), cross: !!o.cross, xr: o.xr === 0 || o.xr === 1 ? o.xr : undefined, post: o.post === 'berries' || o.post === 'scientist' || o.post === 'backpacker' ? o.post : null })), chosen: typeof st.chosen === 'number' && st.options?.[st.chosen] ? st.chosen : null, pre: st.pre === 'berries' || st.pre === 'scientist' || st.pre === 'backpacker' ? st.pre : null }));
       }
       this.offeredItems = s.offeredItems ?? [];
       this.offers = s.offers && typeof s.offers === 'object' ? s.offers : {};
@@ -421,6 +424,30 @@ export class Run {
     const st = this.route[f];
     while (st.options.length <= k) st.options.push({ mon: null, type: null, event: null });
     Object.assign(st.options[k], patch);
+    if (f === 1) st.options[k].cross = true;     // every path out of fight 2 goes through a crossroads
+  }
+  /**
+   * The crossroads after fight 2: there are always two, and every fight-2 path enters one of them. A crossroads leads to some of the
+   * fight-3 paths; those are kept as the `links` of every fight-2 path that enters it.
+   */
+  xrOf(k: number): number { return this.route[1]?.options[k]?.xr ?? (k < 2 ? 0 : 1); }
+  xrTargets(g: number): number[] {
+    const k = [0, 1, 2, 3].find((q) => this.xrOf(q) === g && this.route[1]?.options[q]);
+    return k == null ? [] : [...(this.route[1].options[k].links ?? [])];
+  }
+  /** Fight-2 path `k` enters crossroads `g` (it takes over that crossroads' fight-3 paths and encounters). */
+  setXr(k: number, g: number) {
+    if (this.xrOf(k) === g) return;
+    this.mark();
+    const to = this.xrTargets(g), other = [0, 1, 2, 3].find((q) => q !== k && this.xrOf(q) === g && this.route[1]?.options[q]);
+    const ev = other != null ? this.route[1].options[other].linkEvents ?? {} : {};
+    this.setOption(1, k, { xr: g, links: to, linkEvents: { ...ev } });
+  }
+  /** Crossroads `g` leads to fight-3 path `j` (or no longer does), for every fight-2 path that enters it. */
+  toggleXrTarget(g: number, j: number) {
+    this.mark();
+    const to = this.xrTargets(g), next = (to.includes(j) ? to.filter((x) => x !== j) : [...to, j]).sort();
+    for (let k = 0; k < 4; k++) if (this.xrOf(k) === g) this.setOption(1, k, { links: next.slice(), xr: g });
   }
   /** Toggle whether path `k` of fork `f` leads to path `j` of the next row (a path leads to at most 3). */
   toggleLink(f: number, k: number, j: number) {
@@ -496,6 +523,11 @@ export class Run {
     if (f < 0) { this.setOption(0, j, { event: ev }); return; }
     const st = this.route[f];
     while (st.options.length <= k) st.options.push({ mon: null, type: null, event: null });
+    if (f === 1) {   // the line out of a crossroads is one line, shared by every fight that enters it
+      const g = this.xrOf(k);
+      for (let q = 0; q < 4; q++) if (this.xrOf(q) === g) this.setOption(1, q, { linkEvents: { ...(st.options[q]?.linkEvents ?? {}), [j]: ev }, xr: g });
+      return;
+    }
     const o = st.options[k];
     o.linkEvents = { ...(o.linkEvents ?? {}), [j]: ev };
   }

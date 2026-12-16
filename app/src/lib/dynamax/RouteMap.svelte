@@ -15,6 +15,7 @@
   const evIcon = { berries: '🍓', scientist: '🧪', backpacker: '🎒' } as const;
   const route = $derived(map ? map.best.pick.map((k, f) => (f >= map.from && k >= 0 ? letters[k] : f < map.from ? '·' : '?')) : []);
   let sel = $state<[number, number] | null>(null);
+  let xsel = $state<number | null>(null);
   const rowName = ['Fight 1', 'Fight 2', 'Fight 3', 'Final boss'];
   const rowHint = ['pick 1 of 2', 'up to 4 paths', 'up to 4 paths', ''];
   function clear() { run.route.forEach((s) => { s.options = []; s.chosen = null; s.pre = null; }); }
@@ -40,9 +41,18 @@
 
   <div class="lair">
     <LairMap input={lairFromStages(run.route, { best: map && anyChoice ? map.best.pick : null, cur: run.nextFork, typeOf: (f, k) => run.route[f].options[k]?.type ?? adv.mon(run.route[f].options[k]?.mon)?.types[0] ?? null })}
-      selected={sel} startEvents={run.route[0].options.map((o) => o?.event ?? null)} onselect={(f, k) => (sel = sel && sel[0] === f && sel[1] === k ? null : [f, k])}
+      selected={sel} selectedCross={xsel} oncross={(g) => { xsel = xsel === g ? null : g; sel = null; }} startEvents={run.route[0].options.map((o) => o?.event ?? null)} onselect={(f, k) => { xsel = null; sel = sel && sel[0] === f && sel[1] === k ? null : [f, k]; }}
       onmark={(m) => (m.edge.j === null ? run.cyclePost(m.edge.f, m.edge.k) : run.cycleEdge(m.edge.f, m.edge.k, m.edge.j))} onstart={(j) => run.cycleEdge(-1, 0, j)} />
-    <p class="dm-note" style="text-align:center;margin:4px 0 0">Tap a path to set its type, species and where it leads. Tap a <b>+</b> on a line for the encounter on it (🍓 berries, 🧪 scientist, 🎒 backpacker).</p>
+    <p class="dm-note" style="text-align:center;margin:4px 0 0">Tap a path to set its type and species, or a crossroads (the ✚ diamonds after fight 2) to set which paths enter it and where it leads. Tap a <b>+</b> on a line for the encounter on it (🍓 berries, 🧪 scientist, 🎒 backpacker).</p>
+    {#if xsel != null}
+      <div class="xpanel">
+        <div class="rl"><b>Crossroads {xsel + 1} (after fight 2)</b><button type="button" class="dm-btn sm" onclick={() => (xsel = null)}>Close</button></div>
+        <p class="dm-note" style="margin:2px 0">Every path out of fight 2 goes through one of the two crossroads. Fight 2 paths that enter this one:</p>
+        <div class="dm-row" style="gap:4px">{#each [0, 1, 2, 3] as k}<button type="button" class="dm-btn sm" class:on={run.xrOf(k) === xsel} aria-pressed={run.xrOf(k) === xsel} onclick={() => run.setXr(k, xsel!)}>{letters[k] ?? 'D'}</button>{/each}</div>
+        <p class="dm-note" style="margin:8px 0 2px">It leads to these fight 3 paths:</p>
+        <div class="dm-row" style="gap:4px">{#each [0, 1, 2, 3] as j}<button type="button" class="dm-btn sm" class:on={run.xrTargets(xsel).includes(j)} aria-pressed={run.xrTargets(xsel).includes(j)} onclick={() => run.toggleXrTarget(xsel!, j)}>{'ABCD'[j]}</button>{/each}</div>
+      </div>
+    {/if}
     {#if sel}
       <div class="tiles one" style={`--n:${ROW_SIZES[sel[0]]}`}>
         <div class="rl"><b>{rowName[sel[0]]}{sel[0] < 3 ? ' · path ' + letters[sel[1]] : ''}</b><button type="button" class="dm-btn sm" onclick={() => (sel = null)}>Close</button></div>
@@ -67,6 +77,8 @@
   section.dash > h3 { order: 0; }
   section.dash > .lair { order: 1; margin-top: 0; }
   section.dash > .dm-sub { display: none; }
+  .xpanel { margin-top: 10px; }
+  .xpanel .rl { align-items: center; margin-bottom: 4px; }
   .tiles.one { margin-top: 10px; }
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 </style>

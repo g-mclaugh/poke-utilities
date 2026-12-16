@@ -51,9 +51,11 @@ describe('the shared lair layout', () => {
     const r = fresh();
     rows.forEach((row, f) => row.forEach((c, k) => r.setOption(f, k, { type: c.type.toLowerCase() as never })));
     [[0, 1], [1, 2]].forEach((js, k) => js.forEach((j) => r.toggleLink(0, k, j)));
-    r.setCross(0, 0, true); r.setPost(0, 0, 'scientist'); r.setEdge(0, 0, 1, 'berries');
+    r.setXr(0, 0); r.setXr(1, 0); r.setXr(2, 1); r.setXr(3, 1);
+    r.toggleXrTarget(0, 0); r.toggleXrTarget(0, 1); r.toggleXrTarget(1, 1); r.toggleXrTarget(1, 2);
+    r.setPost(1, 0, 'scientist'); r.setEdge(1, 0, 1, 'berries');
     const solo = layoutLair(lairFromStages(r.route), { W: 400 });
-    const room = layoutLair(lairFromRoom({ map: rows, lair: { links: [[[0, 1], [1, 2]], [], []], cross: [{ sources: [[0, 0]] }], events: [{ kind: 'scientist', f: 0, k: 0, j: null }, { kind: 'berries', f: 0, k: 0, j: 1 }] } }), { W: 400 });
+    const room = layoutLair(lairFromRoom({ map: rows, lair: { links: [[[0, 1], [1, 2]], [[0, 1], [0, 1], [1, 2], [1, 2]], [[0], [0], [0], [0]]], cross: [{ id: 0, sources: [[1, 0], [1, 1]] }, { id: 1, sources: [[1, 2], [1, 3]] }], events: [{ kind: 'scientist', f: 1, k: 0, j: null }, { kind: 'berries', f: 1, k: 0, j: 1 }] } }), { W: 400 });
     expect(room).toEqual(solo);
   });
 });

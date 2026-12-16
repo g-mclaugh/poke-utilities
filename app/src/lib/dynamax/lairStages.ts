@@ -7,13 +7,17 @@ export function lairFromStages(stages: RouteStage[], opts: { best?: number[] | n
   const events: LairEvent[] = [];
   stages.forEach((st, f) => st.options.forEach((o, k) => {
     if (f >= 3) return;
-    if (o.cross && o.post) events.push({ kind: o.post, f, k, j: null });
+    if (f === 1 && o.post) events.push({ kind: o.post, f, k, j: null });
     for (const [j, kind] of Object.entries(o.linkEvents ?? {})) if (kind) events.push({ kind, f, k, j: Number(j) });
   }));
+  // after fight 2 there are always two crossroads and every path goes into one of them; a path with no say yet is in 1 (A, B) or 2 (C, D)
+  const xr = (k: number) => stages[1]?.options[k]?.xr ?? (k < 2 ? 0 : 1);
+  const cross = [0, 1].map((g) => ({ id: g, sources: [0, 1, 2, 3].filter((k) => xr(k) === g).map((k) => [1, k] as [number, number]) })).filter((c) => c.sources.length);
   return {
     types: stages.map((st, f) => st.options.map((o, k) => opts.typeOf?.(f, k) ?? o?.type ?? null)),
-    links: [0, 1, 2].map((f) => stages[f].options.map((o) => o?.links ?? [])),
-    cross: stages.flatMap((st, f) => (f < 2 ? st.options.flatMap((o, k) => (o?.cross ? [{ sources: [[f, k] as [number, number]] }] : [])) : [])),
+    // every fight-3 path leads to the boss
+    links: [0, 1, 2].map((f) => (f === 2 ? [[0], [0], [0], [0]] : stages[f].options.map((o) => o?.links ?? []))),
+    cross,
     events,
     best: opts.best ?? null,
     chosen: stages.map((st, f) => (f < 3 ? st.chosen : null)),
