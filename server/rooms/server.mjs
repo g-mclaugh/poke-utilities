@@ -1,5 +1,6 @@
 // HTTP + server-sent events front for rooms.mjs. Run: node server.mjs  (PORT, default 8780, bound to 127.0.0.1; Caddy proxies /api/rooms here)
-//   POST /api/rooms                      -> { code }                       start a room
+//   POST /api/rooms                      -> { code, key }                  start a room; `code` is what viewers use (read only), `key` lets a console write
+//   (both writes below need `key` in the body, else 403)
 //   GET  /api/rooms/:code                -> snapshot
 //   GET  /api/rooms/:code/events         -> SSE: a full snapshot now and after every change
 //   POST /api/rooms/:code/shared         { src, t, patch: {key: value} }   shared facts (map, bosses, results, hearts, ...)
@@ -20,7 +21,7 @@ export function makeServer(rooms = new Rooms()) {
       if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST', 'access-control-allow-headers': 'content-type' }); return res.end(); }
       const parts = new URL(req.url, 'http://x').pathname.split('/').filter(Boolean); // api rooms [code] [what] [slot]
       if (parts[0] !== 'api' || parts[1] !== 'rooms') return send(res, 404, { error: 'not found' });
-      if (parts.length === 2 && req.method === 'POST') return send(res, 200, { code: rooms.create().code });
+      if (parts.length === 2 && req.method === 'POST') { const r = rooms.create(); return send(res, 200, { code: r.code, key: r.key }); }
       const room = rooms.get(parts[2]);
       if (!room) return send(res, 404, { error: 'no such room (it may have expired)' });
       if (parts.length === 3 && req.method === 'GET') return send(res, 200, room.snapshot());
@@ -36,6 +37,7 @@ export function makeServer(rooms = new Rooms()) {
       if (req.method === 'POST' && (parts[3] === 'shared' || parts[3] === 'player')) {
         if (!room.rateOk(Date.now())) return send(res, 429, { error: 'slow down' });
         const b = await readJson(req);
+        if (!room.keyOk(b.key)) throw new RoomError(403, 'only a console with this room\'s key can send data');
         if (parts[3] === 'shared') {
           if (!b.patch || typeof b.patch !== 'object' || Array.isArray(b.patch)) throw new RoomError(400, 'patch must be an object');
           return send(res, 200, { changed: room.patchShared(b.patch, String(b.src || '').slice(0, 40), Number(b.t)) });

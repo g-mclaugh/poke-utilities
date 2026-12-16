@@ -1,7 +1,7 @@
 // Dynamax rooms: the state of one raid party, shared by the people in it. No accounts: the room code is the only key.
 // Shared facts (map, bosses, results, ...) are patched by any capturer; each key keeps its newest write (by the
 // capturer's timestamp, ties go to the later arrival). Each player's own slice (moves, HP, PP, party) is written by that slot only.
-import { randomInt } from 'node:crypto';
+import { randomInt, timingSafeEqual } from 'node:crypto';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 export const LIMITS = { rooms: 200, slots: 4, idleMs: 4 * 3600 * 1000, bodyBytes: 64 * 1024, keys: 64, writesPerMin: 240 };
@@ -14,9 +14,11 @@ export function newCode(existing) {
   }
 }
 
+const newKey = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+
 export class Room {
   constructor(code, now = Date.now()) {
-    this.code = code; this.created = now; this.touched = now;
+    this.code = code; this.key = newKey(); // the code lets anyone read; only a console that has the key can write this.created = now; this.touched = now;
     this.shared = {};      // key -> { v, t, src }
     this.players = {};     // slot -> { v, t }
     this.rev = 0;
@@ -27,6 +29,10 @@ export class Room {
     const shared = {}; for (const [k, e] of Object.entries(this.shared)) shared[k] = e.v;
     const players = {}; for (const [s, e] of Object.entries(this.players)) players[s] = e.v;
     return { code: this.code, rev: this.rev, shared, players, sources: Object.fromEntries(Object.entries(this.shared).map(([k, e]) => [k, e.src])) };
+  }
+  keyOk(k) {
+    const a = Buffer.from(String(k || '').toUpperCase()), b = Buffer.from(this.key);
+    return a.length === b.length && timingSafeEqual(a, b);
   }
   rateOk(now) {
     this.hits = this.hits.filter((t) => now - t < 60000);
