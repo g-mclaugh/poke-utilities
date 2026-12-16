@@ -84,6 +84,16 @@ describe('battle advice', () => {
 });
 
 describe('claiming and trading', () => {
+  it('a swap that only buys fresh HP is not an upgrade', () => {
+    // Weezing at 70% HP against Lickitung for Heatran: the new one looks 5 points better only because it arrives healed (even at full health it is 1 behind)
+    const team = [{ kind: 'me', mon: find('Weezing').id, hp: 'green' }, { kind: 'cpu', mon: find('Jolteon').id, hp: 'full' }] as Member[];
+    const r = A.adviseSwap(find('Lickitung').id, team, { boss: find('Heatran'), allies: 3, humans: 0, hearts: 4, fightsLeft: 2, legendNext: false }, 'claim');
+    const me = r.rows.find((x) => x.member.kind === 'me')!;
+    expect(me.gain).toBeGreaterThanOrEqual(3);
+    expect(me.fresh).toBe(true);
+    expect(r.verdict).toBe('pass');
+  });
+
   const team = (hp: Member['hp'], cur = 'Vaporeon'): Member[] => [
     { id: 'a', kind: 'me', mon: find(cur).id, hp },
     { id: 'b', kind: 'cpu', mon: find('Flareon').id, hp: 'red' }
