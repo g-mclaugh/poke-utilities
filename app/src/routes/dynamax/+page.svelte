@@ -10,9 +10,12 @@
   import RouteMap from '#lib/dynamax/RouteMap.svelte';
   import StatusBar from '#lib/dynamax/StatusBar.svelte';
   import RouteStrip from '#lib/dynamax/RouteStrip.svelte';
+  import RoomCard from '#lib/dynamax/RoomCard.svelte';
+  import { RoomLink } from '#lib/dynamax/room.svelte';
   import BossCounters from '#lib/dynamax/BossCounters.svelte';
 
   const run = new Run();
+  const room = new RoomLink(run);
   onMount(() => { run.init(); });
   $effect(() => { run.save(); });
   let confirmReset = $state(false);
@@ -38,6 +41,7 @@
   {:else if !run.advisor}
     <p class="note">Loading Pokémon data…</p>
   {:else}
+    <RoomCard link={room} />
     {#if !started || setup}
       <section class="dm-card">
         <h3>Your run</h3>
