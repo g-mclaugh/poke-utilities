@@ -86,7 +86,7 @@
 </svg>
 
 <style>
-  svg { width: 100%; max-width: 460px; height: auto; display: block; margin: 0 auto; touch-action: manipulation; }
+  svg { width: 100%; max-width: 460px; height: auto; display: block; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   .ln { stroke: #39405c; stroke-width: 3; opacity: .8; }
   .ln.guess { stroke: #2a3555; stroke-dasharray: 4 5; opacity: 1; stroke-width: 2; }
   .ln.lit { stroke: #22e06b; stroke-width: 6; stroke-dasharray: 2 11; stroke-linecap: round; opacity: 1; }
