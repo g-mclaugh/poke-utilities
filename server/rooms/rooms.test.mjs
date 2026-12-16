@@ -1,7 +1,7 @@
 // node --test server/rooms
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Rooms, Room, RoomError, LIMITS } from './rooms.mjs';
+import { Rooms, Room, RoomError, GuessLimit, LIMITS } from './rooms.mjs';
 import { makeServer } from './server.mjs';
 
 test('newest shared write wins, an older one is ignored', () => {
@@ -59,4 +59,18 @@ test('end to end over HTTP and SSE', async () => {
   assert.equal((await post(`/api/rooms/${code}/player/0`, { t: 3, value: {} }))[0], 403);
   assert.equal((await fetch(`${base}/api/rooms/${code}`).then((r) => r.json())).rev, 2);
   ctl.abort(); server.close(); server.closeAllConnections?.();
+});
+
+test('keys are 8 long; wrong guesses are limited apart from the real console, which keeps working', async () => {
+  const server = makeServer(new Rooms(), new GuessLimit(3)); await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const post = (p, b, h = {}) => fetch(base + p, { method: 'POST', headers: h, body: JSON.stringify(b) }).then(async (r) => [r.status, await r.json()]);
+  const [, { code, key }] = await post('/api/rooms', {});
+  assert.equal(key.length, 8);
+  const spam = { 'x-forwarded-for': '6.6.6.6' };
+  for (let i = 0; i < 3; i++) assert.equal((await post(`/api/rooms/${code}/shared`, { key: 'WRONGKEY', patch: { a: 1 } }, spam))[0], 403);
+  assert.equal((await post(`/api/rooms/${code}/shared`, { key: 'WRONGKEY', patch: { a: 1 } }, spam))[0], 429);
+  assert.equal((await post(`/api/rooms/${code}/shared`, { key, patch: { a: 1 } }, spam))[0], 429); // that sender stays blocked
+  assert.equal((await post(`/api/rooms/${code}/shared`, { key, patch: { a: 1 } }, { 'x-forwarded-for': '1.2.3.4' }))[0], 200); // the real console is fine
+  server.close(); server.closeAllConnections?.();
 });

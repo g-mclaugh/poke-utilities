@@ -6,9 +6,9 @@
 //   POST /api/rooms/:code/shared         { src, t, patch: {key: value} }   shared facts (map, bosses, results, hearts, ...)
 //   POST /api/rooms/:code/player/:slot   { t, value }                      one player's own slice
 import http from 'node:http';
-import { Rooms, RoomError, LIMITS } from './rooms.mjs';
+import { Rooms, RoomError, GuessLimit, LIMITS } from './rooms.mjs';
 
-export function makeServer(rooms = new Rooms()) {
+export function makeServer(rooms = new Rooms(), guesses = new GuessLimit()) {
   const send = (res, status, body) => { res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)); };
   const readJson = (req) => new Promise((ok, no) => {
     let n = 0; const parts = [];
@@ -35,9 +35,11 @@ export function makeServer(rooms = new Rooms()) {
         return;
       }
       if (req.method === 'POST' && (parts[3] === 'shared' || parts[3] === 'player')) {
-        if (!room.rateOk(Date.now())) return send(res, 429, { error: 'slow down' });
+        const who = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+        if (guesses.blocked(who)) return send(res, 429, { error: 'too many wrong keys' });
         const b = await readJson(req);
-        if (!room.keyOk(b.key)) throw new RoomError(403, 'only a console with this room\'s key can send data');
+        if (!room.keyOk(b.key)) { guesses.fail(who); throw new RoomError(403, 'only a console with this room\'s key can send data'); }
+        if (!room.rateOk(Date.now())) return send(res, 429, { error: 'slow down' });
         if (parts[3] === 'shared') {
           if (!b.patch || typeof b.patch !== 'object' || Array.isArray(b.patch)) throw new RoomError(400, 'patch must be an object');
           return send(res, 200, { changed: room.patchShared(b.patch, String(b.src || '').slice(0, 40), Number(b.t)) });
@@ -47,7 +49,7 @@ export function makeServer(rooms = new Rooms()) {
       send(res, 404, { error: 'not found' });
     } catch (e) { send(res, e instanceof RoomError ? e.status : 500, { error: e instanceof RoomError ? e.message : 'server error' }); }
   });
-  const sweeper = setInterval(() => rooms.sweep(), 10 * 60 * 1000); sweeper.unref();
+  const sweeper = setInterval(() => { rooms.sweep(); guesses.sweep(); }, 10 * 60 * 1000); sweeper.unref();
   return server;
 }
 

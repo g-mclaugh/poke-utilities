@@ -5,8 +5,13 @@ import { ROW_SIZES } from './types';
 /** What the rooms service holds (server/rooms): facts the console reads from the screen, shared by the party, plus one slice per player. */
 export interface RoomSnapshot {
   code: string; rev: number;
-  shared: { map?: { type?: string | null }[][]; bosses?: string[]; fightNo?: number; results?: unknown; taken?: (number | null)[]; hearts?: number };
-  players: Record<string, { me?: string | null; hp?: number | null; hpmax?: number | null; moves?: unknown; party?: unknown } | undefined>;
+  shared: {
+    map?: { type?: string | null }[][]; bosses?: string[]; fightNo?: number; results?: unknown; taken?: (number | null)[]; hearts?: number;
+    lair?: { links?: number[][][]; cross?: { sources: [number, number][] }[]; events?: { f: number; k?: number; ks?: number[]; j: number | null; kind: string }[] };
+    names?: (string | null)[]; foe?: string | null; foeHp?: number | null; turn?: number; weather?: string | null; terrain?: string | null; foeStatus?: string | null;
+    phase?: string;
+  };
+  players: Record<string, { me?: string | null; hp?: number | null; hpmax?: number | null; moves?: { name?: string; pp?: number | null; max?: number | null }[] | null; party?: ({ hp?: number | null; down?: boolean } | null)[] | null; dyn?: { ready?: boolean; me_active?: boolean; turn?: number | null } | null } | undefined>;
 }
 
 const hpState = (hp?: number | null, max?: number | null): HpState => {
@@ -62,8 +67,10 @@ export class RoomLink {
   status = $state<'off' | 'connecting' | 'live' | 'lost'>('off');
   error = $state('');
   slot = $state<number | null>(null);
+  /** the latest state of the room; the page shows it read-only and never writes it into the solo run */
+  snap = $state.raw<RoomSnapshot | null>(null);
   private es: EventSource | null = null;
-  constructor(private run: Run, private base = '') {}
+  constructor(private base = '') {}
   join(code: string, slot: number | null) {
     this.leave();
     this.code = code.trim().toUpperCase(); this.slot = slot; this.error = '';
@@ -72,12 +79,12 @@ export class RoomLink {
     const es = new EventSource(`${this.base}/api/rooms/${this.code}/events`);
     this.es = es;
     es.onopen = () => { this.status = 'live'; };
-    es.onmessage = (e) => { this.status = 'live'; try { applySnapshot(this.run, JSON.parse(e.data), this.slot); } catch { /* a bad update is skipped */ } };
+    es.onmessage = (e) => { this.status = 'live'; try { this.snap = JSON.parse(e.data); } catch { /* a bad update is skipped */ } };
     es.onerror = async () => {
       // EventSource retries by itself, but a room that is gone (expired) answers 404 and then never works: say so
       this.status = 'lost';
       try { const r = await fetch(`${this.base}/api/rooms/${this.code}`); if (r.status === 404) { this.error = 'That room does not exist (rooms close after 4 idle hours).'; es.close(); } } catch { /* offline: keep retrying */ }
     };
   }
-  leave() { this.es?.close(); this.es = null; this.status = 'off'; this.code = ''; this.error = ''; }
+  leave() { this.es?.close(); this.es = null; this.status = 'off'; this.code = ''; this.error = ''; this.snap = null; }
 }

@@ -10,12 +10,13 @@
   import RouteMap from '#lib/dynamax/RouteMap.svelte';
   import StatusBar from '#lib/dynamax/StatusBar.svelte';
   import RouteStrip from '#lib/dynamax/RouteStrip.svelte';
+  import RaidView from '#lib/dynamax/RaidView.svelte';
   import RoomCard from '#lib/dynamax/RoomCard.svelte';
   import { RoomLink } from '#lib/dynamax/room.svelte';
   import BossCounters from '#lib/dynamax/BossCounters.svelte';
 
   const run = new Run();
-  const room = new RoomLink(run);
+  const room = new RoomLink();
   onMount(() => { run.init(); });
   $effect(() => { run.save(); });
   let confirmReset = $state(false);
@@ -31,7 +32,7 @@
 
 <svelte:head><title>Dynamax Adventures · PokéUtilities</title></svelte:head>
 <div class="page">
-  {#if !started}
+  {#if !started && room.status === 'off'}
     <h1>Dynamax Adventures <span class="tag">what to pick, use, claim and take</span></h1>
     <p class="sub">Aim: beat three regular fights and the legendary, for four shiny rolls. Set your target and group before you start; during the run it is one tap per turn. Saved in this browser.</p>
   {/if}
@@ -42,6 +43,11 @@
     <p class="note">Loading Pokémon data…</p>
   {:else}
     <RoomCard link={room} />
+    {#if room.status !== 'off' && room.snap}
+      <RaidView snap={room.snap} advisor={run.advisor} slot={room.slot} />
+    {:else if room.status !== 'off'}
+      <p class="note">Connecting to the room…</p>
+    {:else}
     {#if !started || setup}
       <section class="dm-card">
         <h3>Your run</h3>
@@ -86,6 +92,7 @@
         <h3>How it works</h3>
         <p class="dm-note" style="margin:0">Levels, abilities and movesets come from Serebii; base stats and move data from PokeAPI; the Backpacker’s 23-item pool from Angnix’s Dynamax Adventure guide on GameFAQs. Rentals have random IVs and natures every run, so the advice compares types, moves and base stats rather than exact numbers. The team shares 4 hearts for the whole run (each faint costs one; the Pokémon is back at full HP next turn), PP never refills between fights, the Dynamax energy goes round the team in order and carries over between fights, and a fight is lost after 10 turns. Bosses can send out a shockwave that wipes stat changes and switches off most abilities. These are estimates, not a simulation: when the game shows you something the advisor doesn’t know, trust the game.</p>
       </section>
+    {/if}
     {/if}
   {/if}
 </div>

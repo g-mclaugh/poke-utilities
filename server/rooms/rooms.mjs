@@ -14,7 +14,15 @@ export function newCode(existing) {
   }
 }
 
-const newKey = () => Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+const newKey = () => Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+
+/** Wrong-key guesses per sender: a separate budget, so guessing at a room's code can never use up the real console's writes. */
+export class GuessLimit {
+  constructor(max = 12, windowMs = 10 * 60 * 1000) { this.max = max; this.windowMs = windowMs; this.m = new Map(); }
+  blocked(who, now = Date.now()) { const l = (this.m.get(who) ?? []).filter((t) => now - t < this.windowMs); this.m.set(who, l); return l.length >= this.max; }
+  fail(who, now = Date.now()) { const l = this.m.get(who) ?? []; l.push(now); this.m.set(who, l); }
+  sweep(now = Date.now()) { for (const [w, l] of this.m) if (!l.some((t) => now - t < this.windowMs)) this.m.delete(w); }
+}
 
 export class Room {
   constructor(code, now = Date.now()) {
