@@ -4,12 +4,15 @@
   import { asset } from '#lib/config';
   import type { RouteEvent } from './types';
   import { nodeLetter } from './letters';
+  import Sprite from './Sprite.svelte';
 
   /**
    * Paints the shared lair layout (lair.ts: the same code that draws the console's map). Read-only for a room; for a solo run `onselect`
    * and `onmark` make the paths and the encounter badges tappable. `startEvents` are the encounters on the two lines out of the start.
    */
-  let { input, selected = null, selectedCross = null, startEvents = null, onselect, onmark, onstart, oncross }: {
+  let { input, selected = null, selectedCross = null, startEvents = null, onselect, onmark, onstart, oncross, spriteOf }: {
+    /** the sprite file of the species set on a path, if any (shown instead of the type icon) */
+    spriteOf?: (f: number, k: number) => string | null;
     input: LairInput;
     selected?: [number, number] | null;
     selectedCross?: number | null;
@@ -74,7 +77,9 @@
        onclick={() => onselect?.(n.f, n.k)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onselect?.(n.f, n.k)} role={onselect ? 'button' : undefined} tabindex={onselect ? 0 : undefined}
        aria-label={`${n.f === 3 ? 'Boss' : `Fight ${n.f + 1} path ${nodeLetter(n.f, n.k)}`}${n.type ? ', ' + n.type : ', not set'}`}>
       <circle cx={n.x} cy={n.y} r={n.f === 3 ? 28 : 24} fill={n.type ? TCOL[n.type] ?? '#33405f' : '#33405f'} />
-      {#if n.f < 3 && n.type}
+      {#if n.f < 3 && spriteOf?.(n.f, n.k)}
+        <foreignObject x={n.x - 22} y={n.y - 22} width="44" height="44" style="pointer-events:none"><Sprite file={spriteOf(n.f, n.k)} size={44} shiny={false} /></foreignObject>
+      {:else if n.f < 3 && n.type}
         <image href={asset(`types/${n.type}.png`)} x={n.x - 15} y={n.y - 15} width="30" height="30" />
       {:else}
         <text x={n.x} y={n.y + 4} text-anchor="middle" font-size={n.f === 3 ? 13 : 16} font-weight="800" fill="#0b1020">{label(n.f, n.type)}</text>

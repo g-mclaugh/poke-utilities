@@ -1,6 +1,6 @@
 <script lang="ts">
   import PathTile from './PathTile.svelte';
-  import { ROW_SIZES, isFilled } from './types';
+  import { ROW_SIZES, isFilled, spriteFile } from './types';
   import LairMap from './LairMap.svelte';
   import { lairFromStages } from './lairStages';
   import TypeRank from './TypeRank.svelte';
@@ -41,6 +41,7 @@
 
   <div class="lair">
     <div class="pic"><LairMap input={lairFromStages(run.route, { best: map && anyChoice ? map.best.pick : null, cur: run.nextFork, typeOf: (f, k) => run.route[f].options[k]?.type ?? adv.mon(run.route[f].options[k]?.mon)?.types[0] ?? null })}
+      spriteOf={(f, k) => { const m = adv.mon(run.route[f].options[k]?.mon); return m ? spriteFile(m) : null; }}
       selected={sel} selectedCross={xsel} oncross={(g) => { xsel = xsel === g ? null : g; sel = null; }} startEvents={run.route[0].options.map((o) => o?.event ?? null)} onselect={(f, k) => { xsel = null; sel = sel && sel[0] === f && sel[1] === k ? null : [f, k]; }}
       onmark={(m) => (m.edge.j === null ? run.cyclePost(m.edge.f, m.edge.k) : run.cycleEdge(m.edge.f, m.edge.k, m.edge.j))} onstart={(j) => run.cycleEdge(-1, 0, j)} /></div>
     <div class="side">
