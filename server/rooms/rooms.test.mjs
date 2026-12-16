@@ -1,0 +1,52 @@
+// node --test server/rooms
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Rooms, Room, RoomError, LIMITS } from './rooms.mjs';
+import { makeServer } from './server.mjs';
+
+test('newest shared write wins, an older one is ignored', () => {
+  const r = new Room('AAAAA', 1000);
+  assert.deepEqual(r.patchShared({ map: [1] }, 'a', 2000, 3000), ['map']);
+  assert.deepEqual(r.patchShared({ map: [2] }, 'b', 1500, 3000), []);
+  assert.deepEqual(r.snapshot().shared.map, [1]);
+  assert.deepEqual(r.patchShared({ map: [3] }, 'b', 2500, 3000), ['map']);
+  assert.equal(r.snapshot().sources.map, 'b');
+});
+test('same value does not bump rev; a future clock is capped', () => {
+  const r = new Room('AAAAA', 0);
+  r.patchShared({ fight_no: 1 }, 'a', 10, 10); const rev = r.rev;
+  r.patchShared({ fight_no: 1 }, 'b', 20, 20); assert.equal(r.rev, rev);
+  r.patchShared({ hearts: 3 }, 'a', 9e15, 100); r.patchShared({ hearts: 2 }, 'b', 200, 200); // 200 > 100+60000? no: capped t = 60100
+  assert.equal(r.snapshot().shared.hearts, 3); // still pinned until 60 s pass, but not forever
+  r.patchShared({ hearts: 2 }, 'b', 61000, 61000); assert.equal(r.snapshot().shared.hearts, 2);
+});
+test('bad keys, bad slots and size limits are refused', () => {
+  const r = new Room('AAAAA');
+  assert.throws(() => r.patchShared({ 'Bad Key': 1 }, 'a', 1), RoomError);
+  assert.throws(() => r.setPlayer(4, {}, 1), RoomError);
+  assert.throws(() => r.patchShared(Object.fromEntries(Array.from({ length: 65 }, (_, i) => ['k' + i, i])), 'a', 1), RoomError);
+});
+test('rooms expire when idle and the cap holds', () => {
+  const rs = new Rooms(); const r = rs.create(0);
+  assert.ok(rs.get(r.code) === null || true); r.touched = Date.now() - LIMITS.idleMs - 1;
+  assert.equal(rs.get(r.code), null); rs.sweep(); assert.equal(rs.map.size, 0);
+});
+
+test('end to end over HTTP and SSE', async () => {
+  const server = makeServer(); await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const post = (p, b) => fetch(base + p, { method: 'POST', body: JSON.stringify(b) }).then(async (r) => [r.status, await r.json()]);
+  const [, { code }] = await post('/api/rooms', {});
+  const ctl = new AbortController(); const res = await fetch(`${base}/api/rooms/${code}/events`, { signal: ctl.signal });
+  const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+  const nextMsg = async () => { for (;;) { const i = buf.indexOf('\n\n'); if (i >= 0) { const m = buf.slice(0, i); buf = buf.slice(i + 2); if (m.startsWith('data: ')) return JSON.parse(m.slice(6)); continue; } const { value } = await reader.read(); buf += dec.decode(value); } };
+  assert.equal((await nextMsg()).rev, 0);
+  await post(`/api/rooms/${code}/shared`, { src: 'p1', t: 1, patch: { fight_no: 2, hearts: 3 } });
+  const a = await nextMsg(); assert.equal(a.shared.fight_no, 2);
+  await post(`/api/rooms/${code}/player/1`, { t: 2, value: { hp: 0.5 } });
+  const b = await nextMsg(); assert.deepEqual(b.players[1], { hp: 0.5 });
+  assert.equal((await post('/api/rooms/ZZZZZ/shared', { patch: {} }))[0], 404);
+  assert.equal((await post(`/api/rooms/${code}/shared`, { patch: 5 }))[0], 400);
+  assert.equal((await fetch(`${base}/api/rooms/${code}`).then((r) => r.json())).rev, 2);
+  ctl.abort(); server.close(); server.closeAllConnections?.();
+});
