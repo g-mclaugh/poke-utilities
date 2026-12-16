@@ -3,6 +3,7 @@
   import { TCOL } from '#lib/types';
   import { asset } from '#lib/config';
   import type { RouteEvent } from './types';
+  import { nodeLetter } from './letters';
 
   /**
    * Paints the shared lair layout (lair.ts: the same code that draws the console's map). Read-only for a room; for a solo run `onselect`
@@ -61,7 +62,7 @@
       {@const sx = (startX + node(0, j).x) / 2}
       {@const sy = (startY - 14 + node(0, j).y) / 2}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <g class="bd tappable" class:set={!!startEvents?.[j]} onclick={() => onstart?.(j)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onstart?.(j)} role="button" tabindex="0" aria-label="Encounter on the way to path {'AB'[j]}: tap to change">
+      <g class="bd tappable" class:set={!!startEvents?.[j]} onclick={() => onstart?.(j)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onstart?.(j)} role="button" tabindex="0" aria-label="Encounter on the way to path {nodeLetter(0, j)}: tap to change">
         <circle cx={sx} cy={sy} r="11" /><text x={sx} y={sy + 5} text-anchor="middle" font-size="13">{startEvents?.[j] ? EV[startEvents[j]!] : '+'}</text>
       </g>
     {/each}
@@ -71,14 +72,14 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <g class="nd" class:took={n.taken} class:bestn={n.best && !n.taken} class:gone={n.gone} class:sel={selected?.[0] === n.f && selected?.[1] === n.k}
        onclick={() => onselect?.(n.f, n.k)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onselect?.(n.f, n.k)} role={onselect ? 'button' : undefined} tabindex={onselect ? 0 : undefined}
-       aria-label={`${n.f === 3 ? 'Boss' : `Fight ${n.f + 1} path ${'ABCD'[n.k]}`}${n.type ? ', ' + n.type : ', not set'}`}>
+       aria-label={`${n.f === 3 ? 'Boss' : `Fight ${n.f + 1} path ${nodeLetter(n.f, n.k)}`}${n.type ? ', ' + n.type : ', not set'}`}>
       <circle cx={n.x} cy={n.y} r={n.f === 3 ? 28 : 24} fill={n.type ? TCOL[n.type] ?? '#33405f' : '#33405f'} />
       {#if n.f < 3 && n.type}
         <image href={asset(`types/${n.type}.png`)} x={n.x - 15} y={n.y - 15} width="30" height="30" />
       {:else}
         <text x={n.x} y={n.y + 4} text-anchor="middle" font-size={n.f === 3 ? 13 : 16} font-weight="800" fill="#0b1020">{label(n.f, n.type)}</text>
       {/if}
-      {#if n.f < 3}<text x={n.x} y={n.y - 29} text-anchor="middle" font-size="10" fill="#94a3b8">{'ABCD'[n.k]}</text>{/if}
+      {#if n.f < 3}<circle cx={n.x + 19} cy={n.y + 19} r="9" class="lt" /><text x={n.x + 19} y={n.y + 23} text-anchor="middle" font-size="11" font-weight="800" class="ltx">{nodeLetter(n.f, n.k)}</text>{/if}
     </g>
   {/each}
   {#each lay.ys as y, f}<text x="2" y={y + 4} class="rl">{['Fight 1', 'Fight 2', 'Fight 3', 'Boss'][f]}</text>{/each}
@@ -94,6 +95,8 @@
   .xn { fill: #e2e8f0; }
   .xg[role='button'] { cursor: pointer; }
   .xg.sel .xr { stroke: #facc15; stroke-width: 4; }
+  .nd .lt { fill: #0b1020; stroke: #94a3b8; stroke-width: 1.5; }
+  .nd .ltx { fill: #e2e8f0; stroke: none; }
   .nd circle { stroke: #0b1020; stroke-width: 3; }
   .nd.took circle { stroke: #fff; stroke-width: 5; }
   .nd.bestn circle { stroke: #22e06b; stroke-width: 5; }

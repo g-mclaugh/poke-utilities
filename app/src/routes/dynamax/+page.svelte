@@ -125,6 +125,10 @@
 <style>
   :global(.page.wide) { max-width: 1600px; }
   .dash { display: grid; grid-template-columns: minmax(400px, 1fr) minmax(420px, 1.1fr) minmax(320px, .85fr); gap: 12px; align-items: start; }
+  @media (min-width: 1900px) {
+    :global(.page.wide) { max-width: 2100px; }
+    .dash { grid-template-columns: minmax(880px, 1.75fr) minmax(420px, 1fr) minmax(340px, .8fr); }
+  }
   .dash .col { min-width: 0; }
   .stepbar { display: flex; align-items: center; justify-content: space-between; margin-top: 0; }
   .mini { margin-top: 6px; justify-content: space-between; }

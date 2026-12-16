@@ -529,3 +529,23 @@ describe('the two crossroads after fight 2', () => {
     expect(r.route[1].options.every((o) => o.cross)).toBe(true);
   });
 });
+
+describe('link rules', () => {
+  it('no path leads to the opposite end of the next row, or to more than 3 paths', () => {
+    const r = solo();
+    for (let k = 0; k < 4; k++) r.setOption(1, k, { type: 'water' }), r.setOption(2, k, { type: 'grass' });
+    r.setOption(0, 0, { type: 'fire' }); r.setOption(0, 1, { type: 'ice' });
+    r.toggleLink(0, 0, 3);                                      // A to D
+    expect(r.route[0].options[0].links ?? []).toEqual([]);
+    for (const j of [0, 1, 2]) r.toggleLink(0, 1, j);
+    r.toggleLink(0, 1, 3);                                      // a 4th path out
+    expect(r.route[0].options[1].links).toEqual([0, 1, 2]);
+    r.setXr(0, 0); r.setXr(1, 0);                               // crossroads 1 takes fight-2 paths C and D
+    r.toggleXrTarget(0, 3);                                     // C to J
+    expect(r.xrTargets(0)).toEqual([]);
+    r.toggleXrTarget(0, 0); r.toggleXrTarget(0, 1);
+    expect(r.xrTargets(0)).toEqual([0, 1]);
+    r.setXr(3, 0);                                              // F joins: G is now not allowed
+    expect(r.xrTargets(0)).toEqual([1]);
+  });
+});

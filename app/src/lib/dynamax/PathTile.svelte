@@ -8,6 +8,7 @@
   import { FORKS, ROW_SIZES, isFilled, spriteFile } from './types';
   import type { Run } from './run.svelte';
   import type { Advisor } from './advisor';
+  import { nodeLetter } from './letters';
   /**
    * One path of the lair, edited in place: tap a type, optionally a species, and (for the first two rows) which paths above it leads to.
    * Everything is one tap except typing a species name.
@@ -18,7 +19,8 @@
   const o = $derived(st.options[k] ?? { mon: null, type: null, event: null });
   const toBoss = $derived(f === FORKS - 1);
   const m = $derived(toBoss ? adv.mon(run.target) : adv.mon(o.mon));
-  const letters = ['A', 'B', 'C', 'D'];
+  const L = (j: number) => nodeLetter(f, j);
+  const nextL = (j: number) => nodeLetter(f + 1, j);
   const TYPES = [...ALL_TYPES].sort();
   const filled = $derived(st.options.filter(isFilled).length);
   const bestK = $derived(map && filled > 1 ? map.best.pick[f] ?? -1 : -1);
@@ -42,9 +44,9 @@
 </script>
 
 <div class="tile" class:wide={typing} class:bossy={toBoss} style:grid-column={typing || toBoss || full ? '1 / -1' : `${k * span + 1} / span ${span}`} style:width={typing || toBoss || full ? '100%' : span === 1 ? '100%' : `calc((100% - ${(span - 1) * 6}px) / ${span})`} class:taken={st.chosen === k} class:best={st.chosen == null && bestK === k} class:ghost={!run.reachable(f, k)}
-  style:--tc={o.type ? TCOL[o.type] : undefined} role="group" aria-label={`Path ${letters[k]}${o.type ? ', ' + o.type : ''}${m ? ', ' + displayName(m) : ''}`}>
-  <div class="top">{#if !toBoss}<b class="ltr">{letters[k]}</b>{/if}
-    {#if edgeOk}<button type="button" class="evb" class:on={!!edge} aria-label={`Encounter on the way to path ${letters[k]}: ${edge ?? 'none'}. Tap to change`} title="Encounter on the way to this path (tap: none, berries, scientist, backpacker)" onclick={cycleEdge}>{edge ? EV_ICON[edge] : '＋'}</button>{/if}
+  style:--tc={o.type ? TCOL[o.type] : undefined} role="group" aria-label={`Path ${L(k)}${o.type ? ', ' + o.type : ''}${m ? ', ' + displayName(m) : ''}`}>
+  <div class="top">{#if !toBoss}<b class="ltr">{L(k)}</b>{/if}
+    {#if edgeOk}<button type="button" class="evb" class:on={!!edge} aria-label={`Encounter on the way to path ${L(k)}: ${edge ?? 'none'}. Tap to change`} title="Encounter on the way to this path (tap: none, berries, scientist, backpacker)" onclick={cycleEdge}>{edge ? EV_ICON[edge] : '＋'}</button>{/if}
     {#if st.chosen === k}<i class="tag taken">TAKEN</i>{:else if st.chosen == null && bestK === k}<i class="tag best">BEST</i>{:else if score !== undefined}<i class="tag">{Math.round(score)}</i>{/if}
   </div>
 
@@ -54,7 +56,7 @@
     <MonPicker advisor={adv} value={null} onpick={pickSpecies} placeholder="Species…" autofocus />
     <button type="button" class="mini" onclick={() => (typing = false)}>Cancel</button>
   {:else if !typed}
-    <div class="types" role="group" aria-label={`Path ${letters[k]} type`}>
+    <div class="types" role="group" aria-label={`Path ${L(k)} type`}>
       {#each TYPES as ty (ty)}
         <button type="button" class="tb" style={`background:${TCOL[ty]}`} aria-label={ty} title={ty} onclick={() => run.setOption(f, k, { type: ty as never })}><img src={asset(`types/${ty}.png`)} alt="" width="18" height="18" /></button>
       {/each}
@@ -72,14 +74,14 @@
   {/if}
 
   {#if f === 0 && !typing}
-    <div class="lk" role="group" aria-label={`Path ${letters[k]} leads up to`}>
+    <div class="lk" role="group" aria-label={`Path ${L(k)} leads up to`}>
       <span class="up">↑</span>
       {#each Array(next) as _, j}
-        <button type="button" class:on={(o.links ?? []).includes(j)} aria-pressed={(o.links ?? []).includes(j)} aria-label={`Leads to ${letters[j]}`} onclick={() => run.toggleLink(f, k, j)}>{letters[j]}</button>
+        <button type="button" class:on={(o.links ?? []).includes(j)} aria-pressed={(o.links ?? []).includes(j)} disabled={!run.linkOk(f, k, j)} aria-label={`Leads to ${nextL(j)}`} onclick={() => run.toggleLink(f, k, j)}>{nextL(j)}</button>
       {/each}
     </div>
   {:else if f === 1 && !typing}
-    <div class="lk" role="group" aria-label={`Path ${letters[k]} enters crossroads`}>
+    <div class="lk" role="group" aria-label={`Path ${L(k)} enters crossroads`}>
       <span class="up">✚ into</span>
       {#each [0, 1] as g}
         <button type="button" class:on={run.xrOf(k) === g} aria-pressed={run.xrOf(k) === g} aria-label={`Crossroads ${g + 1}`} onclick={() => run.setXr(k, g)}>{g + 1}</button>
@@ -87,7 +89,7 @@
     </div>
   {/if}
   {#if canTake && !typing && (isFilled(o) || toBoss) && st.chosen == null && run.reachable(f, k)}
-    <button type="button" class="take {bestK === k ? 'pri' : ''}" onclick={() => (go ? run.takeOnMap(f, k) : run.take(f, k))}>{go ? `Take ${letters[k]} → fight` : `Take ${letters[k]}`}</button>
+    <button type="button" class="take {bestK === k ? 'pri' : ''}" onclick={() => (go ? run.takeOnMap(f, k) : run.take(f, k))}>{go ? `Take ${L(k)} → fight` : `Take ${L(k)}`}</button>
   {:else if canTake && st.chosen === k}
     <button type="button" class="mini" onclick={() => run.untake(f)}>Undo choice</button>
   {/if}
@@ -124,5 +126,6 @@
   .lk { display: flex; align-items: center; gap: 2px; justify-content: center; }
   .lk .up { font-size: 11px; color: var(--mut); margin-right: 1px; }
   .lk button { all: unset; cursor: pointer; box-sizing: border-box; width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; border: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--mut); background: var(--deep); }
+  .lk button:disabled { opacity: .3; cursor: not-allowed; }
   .lk button.on { background: var(--acc); color: #fff; border-color: transparent; }
 </style>

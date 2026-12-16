@@ -1,4 +1,5 @@
 import { loadJSON } from '#lib/data';
+import { MAX_OUT, linkAllowed } from './letters';
 import { Advisor, RECHARGE, ppCostVs, TWO_TURN, type Plan } from './advisor';
 import { basePP } from './calc';
 import {
@@ -439,12 +440,24 @@ export class Run {
   setXr(k: number, g: number) {
     if (this.xrOf(k) === g) return;
     this.mark();
-    const to = this.xrTargets(g), other = [0, 1, 2, 3].find((q) => q !== k && this.xrOf(q) === g && this.route[1]?.options[q]);
+    const to = this.xrTargets(g).filter((j) => linkAllowed(k, j)), other = [0, 1, 2, 3].find((q) => q !== k && this.xrOf(q) === g && this.route[1]?.options[q]);
     const ev = other != null ? this.route[1].options[other].linkEvents ?? {} : {};
-    this.setOption(1, k, { xr: g, links: to, linkEvents: { ...ev } });
+    this.setOption(1, k, { xr: g, links: to.slice(), linkEvents: { ...ev } });
+    for (let q = 0; q < 4; q++) if (q !== k && this.xrOf(q) === g && this.route[1]?.options[q]) this.setOption(1, q, { links: to.slice() });
+  }
+  /** Whether crossroads `g` may lead to fight-3 path `j`: no A-to-D, and at most 3 paths out. */
+  xrTargetOk(g: number, j: number): boolean {
+    const to = this.xrTargets(g);
+    return to.includes(j) || (to.length < MAX_OUT && [0, 1, 2, 3].every((k) => this.xrOf(k) !== g || !this.route[1]?.options[k] || linkAllowed(k, j)));
+  }
+  /** Whether path `k` of fork `f` may lead to path `j` of the next row. */
+  linkOk(f: number, k: number, j: number): boolean {
+    const l = this.route[f]?.options[k]?.links ?? [];
+    return l.includes(j) || (l.length < MAX_OUT && linkAllowed(k, j));
   }
   /** Crossroads `g` leads to fight-3 path `j` (or no longer does), for every fight-2 path that enters it. */
   toggleXrTarget(g: number, j: number) {
+    if (!this.xrTargetOk(g, j) && !this.xrTargets(g).includes(j)) return;
     this.mark();
     const to = this.xrTargets(g), next = (to.includes(j) ? to.filter((x) => x !== j) : [...to, j]).sort();
     for (let k = 0; k < 4; k++) if (this.xrOf(k) === g) this.setOption(1, k, { links: next.slice(), xr: g });
@@ -455,7 +468,7 @@ export class Run {
     while (st.options.length <= k) st.options.push({ mon: null, type: null, event: null });
     const o = st.options[k];
     const l = o.links ?? [];
-    o.links = l.includes(j) ? l.filter((x) => x !== j) : l.length < 3 ? [...l, j].sort() : l;
+    o.links = l.includes(j) ? l.filter((x) => x !== j) : this.linkOk(f, k, j) ? [...l, j].sort() : l;
     o.linksGuess = false;
   }
   /** Whether path `k` of fork `f` can be reached from the path already taken in the previous row (true when that is unknown). */
