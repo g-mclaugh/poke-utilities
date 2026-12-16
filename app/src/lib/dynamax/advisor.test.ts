@@ -295,8 +295,8 @@ describe('hearts and the shockwave', () => {
   });
   it('setup moves count for less against a boss that can wipe them', () => {
     const m = d.rentals.find((x) => x.moves.includes('Swords Dance') || x.moves.includes('Nasty Plot') || x.moves.includes('Calm Mind'))!;
-    const reg = A.supportOptions(m, find('Tauros'), { allies: 0, humans: 0 }).find((s) => s.label === 'Set up');
-    const boss = A.supportOptions(m, find('Kyogre'), { allies: 0, humans: 0 }).find((s) => s.label === 'Set up');
+    const reg = A.supportOptions(m, find('Tauros'), { allies: 0, humans: 0 }).find((s) => s.label === 'Attack boost');
+    const boss = A.supportOptions(m, find('Kyogre'), { allies: 0, humans: 0 }).find((s) => s.label === 'Attack boost');
     expect(reg && boss).toBeTruthy();
     expect(boss!.k).toBeLessThan(reg!.k);
     expect(boss!.why).toMatch(/wipe/);

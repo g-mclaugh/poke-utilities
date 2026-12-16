@@ -1,3 +1,4 @@
+// SYNCED from g-mclaugh/dynamax-console core/src: do not edit here, change it there and run scripts/sync-dynamax-core.mjs
 export type TypeName = string;
 export type Stats = [number, number, number, number, number, number]; // hp atk def spa spd spe
 
@@ -24,6 +25,8 @@ export interface Mon {
   seMult?: number;
   boostType?: TypeName;
   takenMult?: number;
+  /** Life Orb: share of your max HP lost with each attack */
+  selfHit?: number;
   resistType?: TypeName;
   noGround?: boolean;
   sash?: boolean;

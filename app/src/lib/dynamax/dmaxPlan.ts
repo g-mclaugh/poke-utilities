@@ -31,7 +31,7 @@ export function bossDynamaxTurn(dmx: DynamaxMeter, kinds: string[], turnsLeft: n
 }
 
 /** One Dynamax verdict for the screen: the call (what the headline and the "who Dynamaxes" default follow) and one consistent note. */
-export interface DmaxVerdict { call: 'now' | 'first' | 'hold' | 'na' | 'using' | 'soon'; text: string; note: string | null }
+export interface DmaxVerdict { call: 'now' | 'first' | 'hold' | 'na' | 'using' | 'soon' | 'skip'; text: string; note: string | null }
 const at = (t: number | null) => (t == null ? 'not for a long time' : t === 0 ? 'on turn 1' : `around turn ${t + 1}`);
 /**
  * Combines this turn's Dynamax call with the look-ahead to the boss, so the two can never disagree.

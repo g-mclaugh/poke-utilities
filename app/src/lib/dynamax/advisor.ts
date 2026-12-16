@@ -1,10 +1,13 @@
-import { basePP, canSleep, displayName, hit, isSpread, maxMoveFor, statsAt, typeMult, withStages, DYNAMAX_HP, multLabel } from './calc';
+// SYNCED from g-mclaugh/dynamax-console core/src: do not edit here, change it there and run scripts/sync-dynamax-core.mjs
+import { basePP, canSleep, displayName, hit, isSpread, maxMoveFor, maxPower, statsAt, typeMult, withStages, DYNAMAX_HP, FOE_HP, multLabel } from './calc';
 import { withItem, ITEM_BY_NAME, POOL_NAMES } from './items';
 import { HP_FRAC, LIVES, isFilled, type RouteEvent, type RouteOption, type RouteStage, type DexData, type HpState, type Member, type Mon, type Move, type NextInfo, type Stages, type Status, type TypeName } from './types';
 
 /** What the rest of the run looks like from where you stand. */
 export interface Plan {
   boss: Mon;
+  /** the boss is not known, only these candidates: judge against all of them (boss is just the first) */
+  bossAlt?: Mon[];
   /** the next regular opponent, if anything is known about it */
   next?: NextInfo;
   /** true when the next fight is the final boss itself */
@@ -14,6 +17,8 @@ export interface Plan {
   humans: number;
   /** hearts left for the whole run (4 at the start; every faint costs one, and they never come back) */
   hearts?: number;
+  /** berries (+50% HP for everyone) come right before the next fight */
+  healNext?: boolean;
   /** regular fights still to come after the one in view (the next one included when looking from the After tab); the run is planned as if every fight is won */
   fightsLeft?: number;
 }
@@ -41,13 +46,34 @@ export interface SupportOption { move: string; label: string; k: number; why: st
 
 /** Moves that take two turns: charge first (Solar Beam, Dive…), or recharge after (Hyper Beam). */
 /** Moves that hit first and then make you rest a turn (the rest costs no PP and no move). */
+/** Moves that fail unless something is true. In a normal turn they are worth nothing until it is (their Max Move works anyway). */
+export function failsNow(n: string, c: { terrain?: string | null; foeStatus?: Status | null; turn?: number; myTypes?: string[]; foeTypes?: string[] }): string | null {
+  switch (n) {
+    case 'Steel Roller': return c.terrain ? null : 'fails: no terrain on the field';
+    case 'Dream Eater': return c.foeStatus === 'slp' ? null : 'fails: the foe is not asleep';
+    case 'Belch': return 'fails: you have not eaten a Berry';
+    case 'Last Resort': return 'fails until you have used every other move';
+    case 'Poltergeist': return 'fails: the foe holds no item';
+    case 'Spit Up': case 'Swallow': return 'fails: nothing stockpiled';
+    case 'Natural Gift': case 'Fling': return 'fails: no held item';
+    case 'Fake Out': case 'First Impression': return (c.turn ?? 1) <= 1 ? null : 'only works on your first turn out';
+    case 'Synchronoise': return c.myTypes && c.foeTypes && c.myTypes.some((t) => c.foeTypes!.includes(t)) ? null : 'fails: the foe shares no type with you';
+  }
+  return null;
+}
 export const RECHARGE = new Set(['Hyper Beam', 'Giga Impact']);
 export const TWO_TURN = new Set(['Solar Beam', 'Skull Bash', 'Sky Attack', 'Meteor Beam', 'Hyper Beam', 'Giga Impact', 'Dive', 'Dig', 'Fly', 'Bounce', 'Solar Blade', 'Phantom Force', 'Shadow Force', 'Razor Wind', 'Sky Drop']);
 /** Two-turn moves that hide the user on the first turn, so the foe's attack that turn misses. */
+/** A Dynamax Adventure fight ends after turn 10: a foe still up blows the whole team out of the den. */
+const TURN_LIMIT = 10;
 const SEMI_INVULNERABLE = new Set(['Dive', 'Dig', 'Fly', 'Bounce', 'Phantom Force', 'Shadow Force']);
 const twoTurnLabel = (n: string) => (['Hyper Beam', 'Giga Impact'].includes(n) ? 'two-turn move: you lose the next turn recharging' : SEMI_INVULNERABLE.has(n) ? 'two-turn move: you hide this turn and hit next turn' : 'two-turn move: charges this turn, hits next turn');
 const sigmoid = (x: number) => 100 / (1 + Math.exp(-x));
 const mean = (a: number[]) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0);
+
+const hpStat = (m: Mon) => statsAt(m)[0];
+/** in sun these fire at once, no charging turn */
+const SUN_ONE_TURN = new Set(['Solar Beam', 'Solar Blade']);
 
 export class Advisor {
   private mc = new Map<string, number>();
@@ -72,19 +98,32 @@ export class Advisor {
 
   // ---------------------------------------------------------------- single moves
   /** How much a damaging move is worth in a normal turn, as a fraction of the foe's HP (accuracy and drawbacks included). */
-  attackValue(me: Mon, mv: Move, foe: Mon, asMax = false) {
-    const h = hit(this.d, me, mv, foe, { asMax });
+  attackValue(me: Mon, mv: Move, foe: Mon, asMax = false, now?: { terrain?: string | null; foeStatus?: Status | null; turn?: number; weather?: string | null }) {
+    const h = hit(this.d, me, mv, foe, { asMax, weather: now?.weather });
     let v = h.frac * (asMax ? 1 : Math.min(1, ((mv.acc ?? 100) / 100) * (me.accMult ?? 1)));
-    if (!asMax && TWO_TURN.has(mv.name)) v *= SEMI_INVULNERABLE.has(mv.name) ? 0.65 : 0.55;
-    if (!asMax && mv.name === 'Dream Eater') v *= 0.1;
+    if (!asMax && TWO_TURN.has(mv.name) && !(now?.weather === 'sun' && SUN_ONE_TURN.has(mv.name))) v *= SEMI_INVULNERABLE.has(mv.name) ? 0.65 : 0.55;
+    if (!asMax && failsNow(mv.name, { turn: 2, ...now, myTypes: me.types, foeTypes: foe.types })) v = 0;
     if (!asMax && mv.name === 'Sucker Punch') v *= 0.8;
-    return { v, h };
+    // Payback doubles when the foe has moved first, i.e. when you are slower; Revenge/Avalanche only if it hit you (it may target someone else)
+    let doubled = false;
+    if (!asMax && ['Payback', 'Revenge', 'Avalanche'].includes(mv.name) && statsAt(me)[5] < statsAt(foe)[5]) {
+      v *= mv.name === 'Payback' ? 2 : 1.35; doubled = mv.name === 'Payback';
+    }
+    // hurting yourself: recoil (Double-Edge, Brave Bird: a share of the damage dealt, in HP points) and Life Orb (10% a hit).
+    // Max Moves have no recoil. `self` = share of your own max HP lost; each 10% of it costs about 6% of the move's worth.
+    let self = 0;
+    if (!asMax && h.frac > 0) {
+      if ((mv.drain ?? 0) < 0) self += (h.frac * hpStat(foe)) / statsAt(me)[0] * (-(mv.drain as number) / 100);
+      if (me.selfHit) self += me.selfHit;
+      if (self > 0) v *= 1 - Math.min(0.5, 0.6 * self);
+    }
+    return { v, h, self, doubled };
   }
   /** Spread moves from the foe that would hit your whole team. */
   foeSpread(foe: Mon) { return this.damaging(foe).filter(isSpread); }
 
   // ---------------------------------------------------------------- support moves
-  supportOptions(me: Mon, foe: Mon | null, c: { allies: number; humans: number; turn?: number; myHp?: number; lowestAllyHp?: number; stages?: Stages; foeStages?: Stages; foeStatus?: Status | null }): SupportOption[] {
+  supportOptions(me: Mon, foe: Mon | null, c: { allies: number; humans: number; turn?: number; myHp?: number; lowestAllyHp?: number; stages?: Stages; foeStages?: Stages; foeStatus?: Status | null; turnsLeft?: number }): SupportOption[] {
     const out: SupportOption[] = [];
     if (me.noStatus) return out; // Assault Vest
     const turn = c.turn ?? 1, myHp = c.myHp ?? 1, ally = c.lowestAllyHp ?? 1;
@@ -132,7 +171,7 @@ export class Advisor {
       if (m.ail === 'poison') { add(0.3 * acc, 'Poison', 'poisons the foe'); continue; }
       if (m.ail === 'confusion') { add(0.2 * acc, 'Confuse', 'confuses the foe'); continue; }
       if (m.heal && m.target === 'user') { add(0.5 * (1 - myHp) + 0.05, 'Recover', 'heals you'); continue; }
-      if (['Recover', 'Milk Drink', 'Synthesis', 'Shore Up', 'Strength Sap'].includes(n)) { add(0.5 * (1 - myHp) + 0.05, 'Recover', 'heals you'); continue; }
+      if (['Recover', 'Milk Drink', 'Synthesis', 'Shore Up', 'Strength Sap', 'Roost', 'Slack Off', 'Soft-Boiled', 'Moonlight', 'Morning Sun', 'Wish'].includes(n)) { add(myHp < 0.5 ? 0.9 * (1 - myHp) + 0.2 : 0.5 * (1 - myHp) + 0.05, 'Recover', 'heals you (a faint costs a heart)'); continue; }
       if (['Aqua Ring', 'Ingrain'].includes(n)) { add(0.2 * (1 - myHp) + 0.05, 'Recover', 'heals a little every turn'); continue; }
       if (m.target === 'selected-pokemon' || m.target === 'all-opponents') {
         if (drops(['defense', 'special-defense', 'def'])) { add(0.45 * acc * keep * (foeDown <= -2 ? 0.3 : 1), 'Lower defense', 'makes the foe take more damage' + wipeNote); continue; }
@@ -141,9 +180,19 @@ export class Advisor {
       }
       if (m.target === 'user') {
         const off = rises(['attack', 'special-attack']);
-        if (off) { add((turn <= 4 ? 0.55 : 0.2) * keep * (up >= 4 ? 0.1 : up >= 2 ? 0.45 : 1), 'Set up', (up >= 2 ? `already +${up}; ` : '') + 'raises your offense for the next turns' + wipeNote); continue; }
-        if (rises(['defense', 'special-defense'])) { add(0.3 * keep * (bulk >= 2 ? 0.4 : 1), 'Bulk up', 'raises your bulk' + wipeNote); continue; }
-        if (rises(['speed'])) { add(0.15 * keep, 'Speed up', 'raises your Speed'); continue; }
+        if (off) {
+          // worth it when the fight lasts: a boost of g (x2 for +2) pays (g-1) of an attack on each later turn, and costs this turn's attack.
+          // Swords Dance on turn 1 of a 5-turn fight: (2-1) x 4 x 0.85 = 3.4 attacks' worth for the 1 given up.
+          const gain = Math.max(0, ...stat.filter(([x, c2]) => ['attack', 'special-attack'].includes(x) && c2 > 0).map(([, c2]) => c2));
+          const sm = (st: number) => (st >= 0 ? (2 + st) / 2 : 2 / (2 - st));
+          const g = sm(Math.min(6, up + gain)) / sm(up);
+          const later = Math.max(0, (c.turnsLeft ?? (turn <= 4 ? 3 : 1)) - 1);
+          const k = (g - 1) * later * keep * 0.7;   // x0.7: the team may finish it sooner
+          add(Math.min(1.4, k), 'Attack boost', (up >= 2 ? `already +${up}; ` : '') + `raises your offense ×${g.toFixed(1)} for the ~${later} turn${later === 1 ? '' : 's'} left` + wipeNote);
+          continue;
+        }
+        if (rises(['defense', 'special-defense'])) { add(0.3 * keep * (bulk >= 2 ? 0.4 : 1), 'Defense boost', 'raises your Defense' + wipeNote); continue; }
+        if (rises(['speed'])) { add(0.15 * keep, 'Speed boost', 'raises your Speed'); continue; }
       }
       if (['Sunny Day', 'Rain Dance', 'Sandstorm', 'Electric Terrain', 'Grassy Terrain', 'Gravity', 'Trick Room', 'Magic Room', 'Wonder Room'].includes(n)) { add(0.1, 'Field', 'changes the field'); continue; }
       add(0.05, 'Utility', m.effect.slice(0, 70));
@@ -260,6 +309,26 @@ export class Advisor {
     const p = this.typePool(t);
     return p.length ? mean(p.map((f) => this.matchup(me, f, c, pp))) : 50;
   }
+  private bp = new Map<string, number[]>();
+  /**
+   * How it does against the legendary, as a percentile of every rental (0-100). Against a boss the plain matchup is close to 0 for
+   * almost everyone (the boss has far more HP), so its small differences were swamped by the regular-fight score; ranking against the
+   * other rentals keeps a real advantage (Dark vs Ghost) visible.
+   */
+  bossScore(me: Mon, boss: Mon, c: Ctx, pp?: number[] | null): number {
+    const key = `${boss.id}|${c.allies}|${c.humans}|${c.cpu ? 1 : 0}`;
+    let pool = this.bp.get(key);
+    if (!pool) {
+      pool = this.pool.filter((m) => m.id !== boss.id).map((m) => this.matchup(m, boss, c)).sort((a, b) => a - b);
+      this.bp.set(key, pool);
+    }
+    const v = this.matchup(me, boss, c, pp);
+    let lo = 0;
+    while (lo < pool.length && pool[lo] < v) lo++;
+    let hi = lo;
+    while (hi < pool.length && pool[hi] <= v) hi++;
+    return (100 * (lo + hi) / 2) / Math.max(1, pool.length);
+  }
   /** The average over everything it might meet in the three regular fights. */
   generic(me: Mon, c: Ctx = { allies: 0, humans: 0 }): number {
     const key = `${me.id}|${me.item ?? ''}|${c.allies}|${c.humans}|${c.cpu ? 1 : 0}`;
@@ -277,7 +346,7 @@ export class Advisor {
 
   // ---------------------------------------------------------------- planning
   weights(plan: Plan) {
-    if (plan.legendNext) return { boss: 0.85, next: 0, gen: 0.15 };
+    if (plan.legendNext) return { boss: 1, next: 0, gen: 0 }; // only the legendary is left: nothing else counts
     if (plan.next?.mon) return { boss: 0.35, next: 0.4, gen: 0.25 };
     if (plan.next?.type) return { boss: 0.35, next: 0.25, gen: 0.4 };
     return { boss: 0.4, next: 0, gen: 0.6 };
@@ -294,7 +363,8 @@ export class Advisor {
     // PP for the boss: what is left after the regular fights still to come
     let bossPP = pp ?? null;
     if (pp && !plan.legendNext) for (let k = 0; k < Math.max(1, plan.fightsLeft ?? 1); k++) bossPP = this.spendFight(me, bossPP!);
-    const raw = w.boss * this.matchup(me, plan.boss, c, bossPP) + w.next * next + w.gen * this.generic(me, c);
+    const bl = plan.bossAlt && plan.bossAlt.length > 1 ? plan.bossAlt : [plan.boss];
+    const raw = w.boss * mean(bl.map((b) => this.bossScore(me, b, c, bossPP))) + w.next * next + w.gen * this.generic(me, c);
     return raw * hpFactor(hp, plan.hearts);
   }
 
@@ -310,8 +380,14 @@ export class Advisor {
 
   /** Short reasons for a Pokémon's standing against the plan. */
   explain(me: Mon, plan: Plan): string[] {
-    me = this.tf(me, plan.boss);
     const c = { allies: plan.allies, humans: plan.humans };
+    if (plan.bossAlt && plan.bossAlt.length > 1) {
+      const pct = Math.round(this.ahead(me, c) * 100);
+      const n = plan.bossAlt.length;
+      const good = plan.bossAlt.filter((b) => this.bossScore(me, b, c) >= 50).length;
+      return [`above average against ${good} of the ${n} possible bosses`, pct >= 55 ? `good against about ${pct}% of the den's other foes` : `good against only about ${pct}% of the den's other foes`];
+    }
+    me = this.tf(me, plan.boss);
     const r: string[] = [];
     const boss = plan.boss;
     let best: { n: string; h: ReturnType<typeof hit> } | null = null;
@@ -335,7 +411,7 @@ export class Advisor {
     const sp = statsAt(me)[5], bs = statsAt(boss)[5];
     if (sp > bs) r.push(`outspeeds ${boss.name}`);
     const pct = Math.round(this.ahead(me, c) * 100);
-    r.push(pct >= 55 ? `ahead of about ${pct}% of the regular opponents` : `only ahead of about ${pct}% of the regular opponents`);
+    r.push(pct >= 55 ? `good against about ${pct}% of the den's other foes` : `good against only about ${pct}% of the den's other foes`);
     return r.slice(0, 4);
   }
 
@@ -350,7 +426,8 @@ export class Advisor {
     const rows = team.filter((m) => m.mon).map((m) => {
       const cur = withItem(this.mon(m.mon)!, m.item);
       const pp = this.memberPP(m);
-      const cv = this.value(cur, HP_FRAC[m.hp], plan, pp) * statusFactor(m.status);
+      const hpNow = m.hp === 'fainted' ? HP_FRAC[m.hp] : plan.healNext ? Math.min(1, HP_FRAC[m.hp] + 0.5) : HP_FRAC[m.hp];   // berries are eaten before the next fight
+      const cv = this.value(cur, hpNow, plan, pp) * statusFactor(m.status);
       const why = this.swapWhy(cur, m.hp, cand, plan, pp);
       if (m.status) why.unshift(`their Pokémon has a status condition (${m.status.toUpperCase()})`);
       return { member: m, cur, curValue: cv, newValue: vc, gain: vc - cv, why };
@@ -362,7 +439,9 @@ export class Advisor {
     let verdict = !top ? 'none' : top.gain >= need ? 'take' : top.gain >= 3 ? 'maybe' : 'pass';
     // The run is planned as if every fight is won, so a bar that is only low because of this fight's damage is not a reason to swap
     // (berries and the next fights' healing cover it): a swap must also be better at full health.
-    if (verdict === 'take' && top && source === 'claim') {
+    // ...unless it is badly hurt with few hearts left: then the fresh Pokemon's full HP is what keeps the run alive (Garrett, Dec 13)
+    const urgent = top && !plan.healNext && (top.member.hp === 'red' || top.member.hp === 'fainted' || (top.member.hp === 'yellow' && (plan.hearts ?? 4) <= 2));
+    if (verdict === 'take' && top && source === 'claim' && !urgent) {
       const even = vc - this.value(top.cur, 1, plan, this.memberPP(top.member)) * statusFactor(top.member.status);
       if (even < 3) verdict = 'maybe';
     }
@@ -371,7 +450,7 @@ export class Advisor {
   private pv = new Map<string, { id: string; v: number }[]>();
   /** Every rental's worth (full HP and PP) for what is still to come, best first. Cached per plan. */
   poolValues(plan: Plan) {
-    const key = `${plan.boss.id}|${plan.next?.mon ?? ''}|${plan.next?.type ?? ''}|${plan.legendNext ? 1 : 0}|${plan.allies}|${plan.humans}`;
+    const key = `${(plan.bossAlt && plan.bossAlt.length > 1 ? plan.bossAlt : [plan.boss]).map((b) => b.id).join('+')}|${plan.next?.mon ?? ''}|${plan.next?.type ?? ''}|${plan.legendNext ? 1 : 0}|${plan.allies}|${plan.humans}`;
     let got = this.pv.get(key);
     if (!got) {
       got = this.pool.map((m) => ({ id: m.id, v: this.value(m, 1, { ...plan, hearts: undefined }) })).sort((a, b) => b.v - a.v);
@@ -394,7 +473,7 @@ export class Advisor {
       const better = pool.filter((p) => p.v > cv).length / pool.length;
       const why: string[] = [];
       if (m.hp === 'red' || m.hp === 'yellow' || m.hp === 'fainted') why.push('their Pokémon is hurt and a trade comes at full HP');
-      const ppw = this.ppWarning(cur, pp, plan.boss);
+      const ppw = plan.bossAlt && plan.bossAlt.length > 1 ? null : this.ppWarning(cur, pp, plan.boss);
       if (ppw) why.push(ppw);
       if (better < 0.35) why.push(`${displayName(cur)} is already better than most rentals`);
       return { member: m, cur, curValue: cv, better, gain: ev - cv, why };
@@ -424,14 +503,16 @@ export class Advisor {
   private swapWhy(cur: Mon, hp: HpState, cand: Mon, plan: Plan, pp?: number[]): string[] {
     const w: string[] = [];
     if (hp === 'fainted') w.push('their Pokémon has fainted');
+    else if (plan.healNext) w.push('berries right after this fight restore 50% HP, so HP is not a reason to swap');
     else if (hp === 'red') w.push('their Pokémon is nearly out of HP');
     else if (hp === 'yellow') w.push('their Pokémon is hurt');
-    const ppw = pp && pp.length ? this.ppWarning(cur, pp, plan.boss) : null;
+    const ppw = pp && pp.length && !(plan.bossAlt && plan.bossAlt.length > 1) ? this.ppWarning(cur, pp, plan.boss) : null;
     if (ppw) w.push(ppw + ' (a new Pokémon comes with full PP)');
-    const boss = plan.boss;
-    const a = this.matchup(cand, boss), b = this.matchup(cur, boss);
-    if (a - b >= 8) w.push(`${displayName(cand)} matches up better against ${boss.name}`);
-    else if (b - a >= 8) w.push(`${displayName(cur)} matches up better against ${boss.name}`);
+    const bl = plan.bossAlt && plan.bossAlt.length > 1 ? plan.bossAlt : [plan.boss];
+    const a = mean(bl.map((x) => this.matchup(cand, x))), b = mean(bl.map((x) => this.matchup(cur, x)));
+    const bn = bl.length > 1 ? 'the possible bosses overall' : plan.boss.name;
+    if (a - b >= 8) w.push(`${displayName(cand)} matches up better against ${bn}`);
+    else if (b - a >= 8) w.push(`${displayName(cur)} is the stronger pick against ${bn}${plan.healNext ? '' : ' at full health, so this swap is only for the fresh HP'}`);
     const nm = this.mon(plan.next?.mon);
     if (nm && !plan.legendNext) {
       const x = this.matchup(cand, nm), y = this.matchup(cur, nm);
@@ -462,9 +543,15 @@ export class Advisor {
     /** regular fights still to come after this one (the run is planned as if all are won): PP is kept for them too */
     fightsLeft?: number;
     /** status conditions on you and on the foe */
-    status?: Status | null; foeStatus?: Status | null;
+    status?: Status | null; foeStatus?: Status | null; foeHp?: number | null;
+    /** terrain on the field (Max Lightning, Overgrowth, Starfall, Mindstorm set one): Steel Roller needs it */
+    terrain?: string | null;
+    /** weather on the field: sun or rain change fire and water damage (Torkoal's Drought, Max Flare/Geyser) */
+    weather?: string | null;
     /** the foe acts twice this turn */
     twice?: boolean;
+    /** turns the foe should still take to go down at the pace seen so far this fight (foe HP bar per turn), when known */
+    paceTurns?: number | null;
     /** a two-turn move in progress (index into your moves) */
     pending?: { k: number; kind: 'finish' | 'recharge' } | null;
   }) {
@@ -476,7 +563,17 @@ export class Advisor {
     const hearts = i.hearts ?? LIVES;
     const pp = this.ppOf(i.me, i.pp);
     const ppMax = basePP(i.me, this.d.moves);
-    const sup = this.supportOptions(me, foe, { allies: i.allies, humans: i.humans, turn: i.turn, myHp: hpF, lowestAllyHp: i.lowestAllyHp, stages: i.stages, foeStages: i.foeStages, foeStatus: i.foeStatus });
+    // about how many more turns the fight lasts: the foe's HP over the team's damage a turn. Calibrated on the logged runs:
+    // regular fights last ~3 turns, the boss 4-7 (the team does about 1.4x your best hit a turn, misses and weak CPUs included)
+    const myBest = Math.max(0.02, ...this.damaging(me).map((mv) => this.attackValue(me, mv, foe).v));
+    const turnsLeft = Math.max(1, Math.min(10, Math.ceil((i.foeHp ?? 1) / (myBest * 1.4))));
+    // The 10-turn limit: a foe still up after turn 10 blows the whole team out, whatever hearts are left (Garrett, Dec 12: Tapu
+    // Fini outlasted 10 turns). When the pace seen so far (else the estimate) needs more turns than remain, it is a damage race.
+    const remaining = Math.max(1, TURN_LIMIT + 1 - Math.max(1, i.turn));
+    const needTurns = i.paceTurns != null ? i.paceTurns : i.foeHp != null ? turnsLeft : null;
+    const race = i.turn >= 3 && needTurns != null && needTurns > remaining;   // the first turns' pace says little
+    const close = !race && needTurns != null && needTurns > remaining - 2 && i.turn >= 4;
+    const sup = this.supportOptions(me, foe, { allies: i.allies, humans: i.humans, turn: i.turn, myHp: hpF, lowestAllyHp: i.lowestAllyHp, stages: i.stages, foeStages: i.foeStages, foeStatus: i.foeStatus, turnsLeft });
     const supBy = new Map(sup.map((s) => [s.move, s]));
     const idx = new Map(me.moves.map((n, k) => [n, k]));
     const left = (n: string) => (i.me.ability === 'Imposter' ? 5 : pp[idx.get(n) ?? -1] ?? 0);
@@ -484,8 +581,8 @@ export class Advisor {
     // your own status: paralysis loses a quarter of your turns, a burn halves physical damage
     const mySt = (cat: string) => (i.status === 'par' ? 0.75 : i.status === 'brn' && cat === 'physical' ? 0.5 : 1);
     const attacks = this.damaging(me).map((mv) => {
-      const n = this.attackValue(me, mv, foe);
-      const mx = this.attackValue(me, mv, foe, true);
+      const n = this.attackValue(me, mv, foe, false, { terrain: i.terrain, foeStatus: i.foeStatus, turn: i.turn, weather: i.weather });
+      const mx = this.attackValue(me, mv, foe, true, { weather: i.weather });
       return { mv, n, mx };
     });
     const usable = attacks.filter((a) => left(a.mv.name) > 0);
@@ -494,7 +591,7 @@ export class Advisor {
     // the foe's own status: a burn halves its physical hits, paralysis costs it turns, sleep or freeze stops it until it wakes or the shockwave cures it
     const foeSt = (cat: string) => (i.foeStatus === 'brn' && cat === 'physical' ? 0.5 : i.foeStatus === 'par' ? 0.75 : i.foeStatus === 'slp' || i.foeStatus === 'frz' ? 0.3 : 1);
     const threats = this.damaging(i.foe).map((mv) => {
-      const h = hit(this.d, foe, mv, me, { asMax: true, defHpMult: maxed ? DYNAMAX_HP : 1 });
+      const h = hit(this.d, foe, mv, me, { asMax: true, defHpMult: maxed ? DYNAMAX_HP : 1, weather: i.weather });
       const f = h.frac * foeSt(mv.cat);
       return { move: mv.name, type: mv.type, spread: isSpread(mv), mult: h.mult, ofCurrent: f / hpNow, ko: f >= hpNow, immune: h.immune, note: h.note };
     }).sort((a, b) => b.ofCurrent - a.ofCurrent);
@@ -517,8 +614,10 @@ export class Advisor {
     const bossNeed = bossBest ? needOf(bossBest.n) : 0;
 
     type Row = {
-      move: string; type: string; cat: string; power: number; label: string; maxName?: string; maxText?: string;
+      move: string; type: string; cat: string; power: number; label: string; kind?: string; maxName?: string; maxText?: string;
       score: number; mult?: number; tags: string[]; support?: string; pick?: boolean; pp: number; ppMax: number; out?: boolean;
+      /** expected damage of one use as a share of the foe's HP bar (the foe is Dynamaxed: see FOE_HP) */
+      dmg?: number;
       /** the move whose PP this row spends (a Max Move draws on the move it replaced) */
       ppFrom: string;
     };
@@ -530,12 +629,15 @@ export class Advisor {
       if (base.pp <= 0) return { move: n, type: mv.type, cat: mv.cat, power: mv.power, label: n, score: 0, tags: ['no PP left'], out: true, ...base };
       if (mv.cat === 'status') {
         if (maxed) {
-          return { move: n, type: mv.type, cat: 'status', power: 0, label: 'Max Guard', score: guardNeed * bestM, tags: ['becomes Max Guard while Dynamaxed'], support: worst >= 1 ? (hearts <= 1 ? 'blocks the hit that would knock you out, and you are on your last heart' : 'blocks the hit that would knock you out') : 'blocks every attack this turn, including Max Moves', ...base };
+          return { move: n, type: mv.type, cat: 'status', power: 0, label: 'Max Guard', score: guardNeed * bestM, tags: ['blocks attacks this turn'], support: worst >= 1 ? (hearts <= 1 ? 'blocks the hit that would knock you out, and you are on your last heart' : 'blocks the hit that would knock you out') : 'blocks every attack this turn, including Max Moves', ...base };
         }
         const s = supBy.get(n);
         let sc = (s?.k ?? 0.03) * bestN;
         if (['Protect', 'Detect', 'Endure', 'King’s Shield', 'Spiky Shield', 'Baneful Bunker'].includes(n) && worst >= 1 && hearts <= 2) sc = Math.max(sc, (hearts <= 1 ? 0.9 : 0.5) * bestN);
-        return { move: n, type: mv.type, cat: 'status', power: 0, label: s?.label ?? 'Status', score: sc, tags, support: s?.why || mv.effect.slice(0, 80), ...base };
+        if (race && n !== 'Helping Hand') { sc *= 0.3; tags.unshift('no time: the 10-turn limit'); }
+        // the row is named by the move itself (Iron Defense), the kind of help it gives (Bulk up) goes in its tag line
+        if (s?.label) tags.push(s.label);
+        return { move: n, type: mv.type, cat: 'status', power: 0, label: n, kind: s?.label ?? 'Status', score: sc, tags, support: s?.why || mv.effect.slice(0, 80), ...base };
       }
       const a = attacks.find((x) => x.mv.name === n)!;
       const src = maxed ? a.mx : a.n;
@@ -547,25 +649,45 @@ export class Advisor {
       else if (src.h.mult >= 2) tags.push(`super effective ${multLabel(src.h.mult)}`);
       else if (src.h.mult < 1) tags.push(`resisted ${multLabel(src.h.mult)}`);
       if (src.h.stab) tags.push('STAB');
+      if (!maxed && src.doubled) tags.push('power doubled: the foe moves first');
+      if (!maxed && src.self >= 0.02) {
+        const pct = Math.round(src.self * 100);
+        if (src.self >= hpNow * 0.98) { score *= 0.5; tags.unshift(`recoil (~${pct}% of your HP) could knock you out`); }
+        else tags.push(`you lose ~${pct}% HP`);
+      }
+      const fail = maxed ? null : failsNow(n, { terrain: i.terrain, foeStatus: i.foeStatus, turn: i.turn, myTypes: me.types, foeTypes: foe.types });
+      if (fail) { score = 0; tags.unshift(fail); }
       if (mv.target === 'all-other-pokemon') tags.push('also hits your allies');
       else if (isSpread(mv)) tags.push('hits all foes');
-      if (TWO_TURN.has(n) && !maxed) {
+      if (!maxed && i.weather && src.h.note.some((t) => /^(sun|rain):/.test(t))) tags.push(src.h.note.find((t) => /^(sun|rain):/.test(t))!);
+      // priority (Quick Attack, Sucker Punch, Aqua Jet...): it moves before the foe. Worth more when that hit finishes the foe,
+      // or when the foe could knock you out first. Max Moves lose it.
+      if (!maxed && (mv.prio ?? 0) > 0 && score > 0) {
+        const myDmg = src.v / FOE_HP;
+        if (i.foeHp != null && i.foeHp <= myDmg * 1.1) { score = Math.max(score * 1.3, bestN * 1.05); tags.unshift('priority: finishes it before it moves'); }   // any finishing hit will do: the one that lands first wins
+        else if (worst >= 1 && statsAt(me)[5] < statsAt(foe)[5]) { score *= 1.15; tags.push('priority: hits before it can knock you out'); }
+        else tags.push('priority');
+      }
+      if (TWO_TURN.has(n) && !maxed && !(i.weather === 'sun' && SUN_ONE_TURN.has(n))) {
+        // one hit for two turns (charging, hiding under water/underground, or resting after): about half the damage a turn.
+        // Hiding dodges the foe's attack that turn, which is worth a little back.
+        score *= SEMI_INVULNERABLE.has(n) ? 0.6 : 0.5;
         // the energy arrives next turn: a two-turn move started now would block the Dynamax, so it is never the pick
         if (i.dmaxIn === 1) { score = 0; tags.unshift('don’t start it: you get Dynamax next turn'); }
         tags.push(twoTurnLabel(n));
       }
       if (mv.acc && mv.acc < 100 && !maxed) tags.push(`${Math.min(100, Math.round(mv.acc * (me.accMult ?? 1)))}% accurate`);
-      const need = i.boss && !foe.boss ? needOf(n) : 0;
+      const need = i.boss && !foe.boss && !race ? needOf(n) : 0;   // in a race, losing this fight ends the run: spend PP now
       if (need > 0 && base.pp <= need && !(bossBest && bossBest.n === n)) {
         // a move that is the usual best in the fights still to come: keep some for them if a nearly as good move is free
         const alt = usable.filter((x) => x.mv.name !== n).map((x) => (maxed ? x.mx.v : x.n.v));
         if (alt.length && Math.max(...alt) >= 0.8 * score) { score *= 0.85; tags.push(`save PP for the next fights (${base.pp} left)`); }
       }
-      if (bossBest && bossBest.n === n && base.pp <= bossNeed) {
+      if (bossBest && bossBest.n === n && base.pp <= bossNeed && !race) {
         const alt = usable.filter((x) => x.mv.name !== n).map((x) => (maxed ? x.mx.v : x.n.v));
         if (alt.length && Math.max(...alt) >= 0.7 * score) { score *= 0.75; tags.push(`save PP for ${i.boss!.name} (${base.pp} left)`); }
       }
-      return { move: n, type: mv.type, cat: mv.cat, power: mv.power, label: n, maxName: mm.name, maxText: mm.text, score, mult: src.h.mult, tags, ...base };
+      return { move: n, type: mv.type, cat: mv.cat, power: mv.power, label: n, maxName: mm.name, maxText: mm.text, score, mult: src.h.mult, dmg: fail ? 0 : (src.v * mySt(mv.cat)) / FOE_HP, tags, ...base };
     });
     // a charge move started last turn finishes now, free of PP; after Hyper Beam you rest
     const pend = i.pending && !maxed ? i.pending : null;
@@ -577,7 +699,7 @@ export class Advisor {
     rows.forEach((r) => (r.score = r.score / scale));
 
     // Dynamax
-    let dyn: { call: 'now' | 'first' | 'hold' | 'na' | 'using' | 'soon'; text: string };
+    let dyn: { call: 'now' | 'first' | 'hold' | 'na' | 'using' | 'soon' | 'skip'; text: string };
     const maxBest = usable.slice().sort((a, b) => b.mx.v - a.mx.v)[0];
     const maxMv = maxBest && maxMoveFor(me, maxBest.mv);
     const ratio = bestM / bestN;
@@ -603,13 +725,39 @@ export class Advisor {
     if (dyn.call === 'now' && maxBest && ratio < 0.9 && hpF > 0.6 && i.turn <= 2 && sup[0] && sup[0].k >= 0.5) {
       dyn = { call: 'first', text: `${sup[0].move} first (${sup[0].why}), then Dynamax. Dynamax would turn it into Max Guard.` };
     }
+    // Fight 3: Dynamaxing passes the energy on, so the boss fight would start with the next player (often a CPU) holding it. When this
+    // fight is comfortable without it, hold: your boss-fight Dynamax comes a few turns sooner. (Only one Dynamax per fight.)
+    if (dyn.call === 'now' && !maxed && i.boss && !foe.boss && (i.fightsLeft ?? 1) === 0 && hpF >= 0.6 && worst < 0.5 && hearts >= 2
+        && this.matchup(me, i.foe, { allies: i.allies, humans: i.humans }) >= 60) {
+      dyn = { call: 'hold', text: `Hold the Dynamax: this fight is comfortable without it, and skipping it brings your Dynamax in the ${i.boss.name} fight a few turns sooner.` };
+    }
+    if (race && dyn.call === 'hold') dyn = { call: 'now', text: 'Dynamax now: at this pace the foe outlasts the 10-turn limit, so every bit of damage counts.' };
+    // the foe is nearly down: the team should finish it this turn, and the Dynamax animation would only slow the turn
+    // (Garrett, run 9: told to Dynamax on fight 2's last turn). The energy is then wasted for this fight, which costs nothing.
+    if (['now', 'first', 'hold'].includes(dyn.call) && i.foeHp != null && i.foeHp <= (foe.boss ? 0.12 : 0.25) && i.allies > 0) {
+      dyn = { call: 'skip', text: `Don’t Dynamax: the foe is nearly down (${Math.round(i.foeHp * 100)}% left) and should fall this turn; the Dynamax only slows it down.` };
+    }
     const resting = pend?.kind === 'recharge';
     const struggle = !resting && (!top || (top.cat !== 'status' && top.score <= 0) || rows.every((r) => r.out));
     const headline = resting ? `Rest: you can’t move after ${rows[pend!.k]?.move ?? 'that move'}` : struggle ? 'Out of PP: you will Struggle'
       : maxed
         ? (top.cat === 'status' ? `Use Max Guard` : `Use ${top.maxName ?? top.move}`)
-        : top.cat === 'status' ? `Use ${top.move} (${top.label.toLowerCase()})` : `Use ${top.move}`;
+        : top.cat === 'status' ? `Use ${top.move} (${(top.kind || 'support').toLowerCase()})` : `Use ${top.move}`;
+    // the pick is not super effective although a super-effective attack is there: say why (usually raw power or STAB)
+    const whySE = () => {
+      if (!top || top.cat === 'status' || (top.mult ?? 1) >= 2 || resting) return '';
+      const se = rows.filter((r) => !r.out && r.cat !== 'status' && (r.mult ?? 1) >= 2).sort((a, b) => b.score - a.score)[0];
+      if (!se || !top.dmg || !se.dmg) return '';
+      const nm = (r: typeof top) => (maxed ? r.maxName ?? r.move : r.move);
+      const pc = (x: number) => `${Math.round(x * 100)}%`;
+      const pw = (r: typeof top) => { const mv = this.move(r.move); return maxed ? maxPower(mv.power || 70, mv.type) : mv.power; };
+      const why = top.dmg > se.dmg ? `it still hits harder (~${pc(top.dmg)} of its HP vs ~${pc(se.dmg)}: power ${pw(top)}${top.tags.includes('STAB') ? ' with STAB' : ''} vs ${pw(se)})`
+        : se.tags.find((t) => /save PP|knock you out|lose ~/.test(t)) || 'it scores better overall';
+      return `${nm(top)} over super-effective ${nm(se)}: ${why}.`;
+    };
     const notes = [
+      race ? `Turn limit: ${i.foe.name} needs ~${Math.ceil(needTurns!)} more turns at this pace, only ${remaining} left (then everyone is blown out). Strongest attacks only.`
+        : close ? `Turn ${i.turn}/${TURN_LIMIT}: ~${Math.ceil(needTurns!)} turns of damage still needed, ${remaining} left. Keep attacking.` : '',
       me.lock ? 'You hold a Choice item: you stay locked into the first move you use, so open with your best one. Dynamax unlocks you.' : '',
       me.noStatus ? 'Assault Vest: you cannot use status moves.' : '',
       hearts <= 1 ? 'Last heart: one more faint by anyone ends the run. Play safe.' : hearts === 2 && worst >= 1 ? 'Two hearts left and this foe can knock you out this turn.' : '',
@@ -617,10 +765,11 @@ export class Advisor {
       pressure ? `${i.foe.name} has Pressure: each move aimed at it costs 2 PP.` : '',
       i.status === 'slp' || i.status === 'frz' ? `You are ${i.status === 'slp' ? 'asleep' : 'frozen'}: you will probably not move this turn.` : '',
       i.status === 'par' ? 'Paralysed: a 1 in 4 chance to lose the turn.' : '',
-      i.status === 'brn' && rows.some((r) => r.pick && r.cat === 'physical') ? 'Burned: your physical attacks do half damage.' : ''
+      i.status === 'brn' && rows.some((r) => r.pick && r.cat === 'physical') ? 'Burned: your physical attacks do half damage.' : '',
+      whySE()
     ].filter(Boolean);
     return {
-      headline, rows, threats, dyn, support: sup.filter((s) => s.k >= 0.3).slice(0, 3), notes,
+      headline, rows, threats, dyn, race, turnsNeeded: needTurns, turnsRemaining: remaining, support: sup.filter((s) => s.k >= 0.3).slice(0, 3), notes,
       turnWarning: i.turn >= 10 ? 'This is the last turn. The run ends if the foe is still up after turn 10.' : i.turn >= 8 ? `Turn ${i.turn} of 10: the run ends at turn 10, so go for damage.` : '',
       worst, spread: this.foeSpread(i.foe).map((m) => m.name),
       // what to keep for the boss while winning this fight: PP of the move that matters most there, and hearts
@@ -735,7 +884,20 @@ export class Advisor {
     const nStages = i.stages.length;
     // the first fork still to be walked: the one before the current fight if it hasn't started yet, else the next one
     const from = Math.min(nStages, i.fightDone ? i.battle : i.battle - 1);
-    type Step = { title: string; foe: string; event: RouteEvent | null; strength: number; p: number; faints: number };
+    type Step = { title: string; foe: string; event: RouteEvent | null; strength: number; p: number; faints: number; swap?: string };
+    // After every regular fight you catch the foe, and a person may swap to it. A catch that beats someone's Pokémon against the
+    // boss is worth a lot (Garrett, Dec 12: a Dark-type from 3B against Psychic Uxie). The species, when known, else a typical
+    // rental of the path's type (the median one against the boss).
+    const typical = new Map<string, Mon | null>();
+    const catchOf = (o: RouteOption | null): Mon | null => {
+      if (o?.mon) return this.mon(o.mon) ?? null;
+      if (!o?.type) return null;
+      if (!typical.has(o.type)) {
+        const p = this.typePool(o.type).map((m) => ({ m, v: this.matchup(m, boss, c) })).sort((a, b) => a.v - b.v);
+        typical.set(o.type, p.length ? p[Math.floor(p.length / 2)].m : null);
+      }
+      return typical.get(o.type) ?? null;
+    };
     const poisson = (lam: number, k: number) => { let t = Math.exp(-lam), s2 = t; for (let j = 1; j <= k; j++) { t *= lam / j; s2 += t; } return s2; };
 
     const run = (picks: (RouteOption | null)[], idx: number[]): { score: number; steps: Step[]; survive: number } => {
@@ -769,6 +931,15 @@ export class Advisor {
         lam += faints;
         const strength = num / den;
         steps.push({ title, foe, event: evs.find((e) => e) ?? null, strength, p: 1 / (1 + Math.exp(-(strength - 38) / 9)), faints });
+        // the catch: the person worst off against the boss takes it when it is clearly better there
+        const cm = isBoss ? null : catchOf(o);
+        if (cm) {
+          const worst = st.filter((s) => s.person && !s.fresh).map((s) => ({ s, v: this.matchup(s.mon, boss, c, s.pp) })).sort((a, b) => a.v - b.v)[0];
+          if (worst && this.matchup(cm, boss, c) > worst.v + 5) {
+            Object.assign(worst.s, { mon: cm, hp: 1, pp: basePP(cm, this.d.moves), fresh: false });
+            steps[steps.length - 1].swap = displayName(cm);
+          }
+        }
       };
       for (let f = from; f < nStages; f++) {
         const o = picks[f] ?? null;
