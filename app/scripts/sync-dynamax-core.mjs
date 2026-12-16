@@ -18,6 +18,13 @@ const put = (dst, text) => {
   if (check) { console.error('out of sync with the console:', dst); drift++; } else writeFileSync(dst, text);
 };
 for (const f of ['advisor', 'calc', 'items', 'types', 'lair']) put(resolve(here, '../src/lib/dynamax', f + '.ts'), HEADER + readFileSync(resolve(repo, 'core/src', f + '.ts'), 'utf8'));
+// the console page's own advice code (core/logic.js, plain JS with a DMX global): wrapped so the site can hand it its own advisor
+{
+  let src = readFileSync(resolve(repo, 'core/logic.js'), 'utf8');
+  if (!/if \(typeof module !== 'undefined'\) module\.exports = /.test(src)) throw new Error('core/logic.js: export line not found');
+  src = src.replace(/if \(typeof module !== 'undefined'\) module\.exports = /, 'return ');
+  put(resolve(here, '../src/lib/dynamax/logic.gen.ts'), HEADER + '// @ts-nocheck\n/* eslint-disable */\nexport default function makeLogic(DMX: any): any {\n' + src + '\n}\n');
+}
 // the shared test fixtures: the same inputs must give the same pictures in both repos
 put(resolve(here, '../src/lib/dynamax/lair.fixture.json'), readFileSync(resolve(repo, 'core/tests/lair.fixture.json'), 'utf8'));
 const dataSrc = resolve(repo, 'core/data.json'), dataDst = resolve(here, '../../data/dynamax_adventures.json');

@@ -1,6 +1,7 @@
 <script lang="ts">
   import MonBadge from './MonBadge.svelte';
   import LairMap from './LairMap.svelte';
+  import ConsoleAdvice from './ConsoleAdvice.svelte';
   import type { Advisor } from './advisor';
   import type { RoomSnapshot } from './room.svelte';
   import { lairFromRoom } from './lairStages';
@@ -81,7 +82,9 @@
 
       {#if slot != null}
         <h3 style="margin-top:14px">For player {slot + 1}{mine?.mon ? ` · ${mine.name}` : ''}</h3>
-        {#if advice}
+        {#if mine?.v?.view}
+          <ConsoleAdvice {snap} {slot} {advisor} />
+        {:else if advice}
           <div class="dm-banner go"><b class="big">{advice.headline}</b>{advice.dyn.text}</div>
           {#each advice.rows.filter((r) => !r.out).slice(0, 4) as r (r.move)}
             <div class="row"><b>{r.label}</b> <span class="dm-note">{r.tags.slice(0, 2).join(' · ')}</span></div>

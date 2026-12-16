@@ -2,6 +2,9 @@ import type { Run } from './run.svelte';
 import type { HpState, TypeName } from './types';
 import { ROW_SIZES } from './types';
 
+/** One console's own state, as the console page's advice code reads it (see v2/room.py player_view). */
+export interface PlayerView { state: any; ctl: any; foes?: Record<string, string> | null; memo?: any }
+
 /** What the rooms service holds (server/rooms): facts the console reads from the screen, shared by the party, plus one slice per player. */
 export interface RoomSnapshot {
   code: string; rev: number;
@@ -11,7 +14,7 @@ export interface RoomSnapshot {
     names?: (string | null)[]; foe?: string | null; foeHp?: number | null; turn?: number; weather?: string | null; terrain?: string | null; foeStatus?: string | null;
     phase?: string;
   };
-  players: Record<string, { me?: string | null; hp?: number | null; hpmax?: number | null; moves?: { name?: string; pp?: number | null; max?: number | null }[] | null; party?: ({ hp?: number | null; down?: boolean } | null)[] | null; dyn?: { ready?: boolean; me_active?: boolean; turn?: number | null } | null } | undefined>;
+  players: Record<string, { me?: string | null; hp?: number | null; hpmax?: number | null; moves?: { name?: string; pp?: number | null; max?: number | null }[] | null; party?: ({ hp?: number | null; down?: boolean } | null)[] | null; dyn?: { ready?: boolean; me_active?: boolean; turn?: number | null } | null; view?: PlayerView } | undefined>;
 }
 
 const hpState = (hp?: number | null, max?: number | null): HpState => {
