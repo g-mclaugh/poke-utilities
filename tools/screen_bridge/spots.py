@@ -61,8 +61,16 @@ class Library:
         self.dir = folder
         self.items = {}      # species -> [crop]
         self.meta = {}       # species -> [type labels the spot had when it was named]
-        f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'species_types.json')
+        here = os.path.dirname(os.path.abspath(__file__))
+        f = os.path.join(here, 'species_types.json')
         self.types = json.load(open(f)) if os.path.exists(f) else {}
+        # the table lacks 85 rentals (Barbaracle, Slowking...), which were then never ruled out at a spot of another type: fill it in
+        # from every rental in the site's game data (the same fix as the console's spots.load_types)
+        d = os.path.join(here, '..', '..', 'data', 'dynamax_adventures.json')
+        if os.path.exists(d):
+            for m in json.load(open(d, encoding='utf-8')).get('rentals', []):
+                if m.get('types'):
+                    self.types.setdefault(((m.get('form') or '') + ' ' + m['name']).strip().lower(), [t.lower() for t in m['types']])
         self.load()
 
     def load(self):
