@@ -1,6 +1,6 @@
 import type { Run } from './run.svelte';
 import type { HpState, TypeName } from './types';
-import { ROW_SIZES, emptyRoute, type RouteEvent, type RouteStage } from './types';
+import { ROW_SIZES } from './types';
 
 /** What the rooms service holds (server/rooms): facts the console reads from the screen, shared by the party, plus one slice per player. */
 export interface RoomSnapshot {
@@ -87,22 +87,4 @@ export class RoomLink {
     };
   }
   leave() { this.es?.close(); this.es = null; this.status = 'off'; this.code = ''; this.error = ''; this.snap = null; }
-}
-
-/** The room's map as the same stages the solo editor draws (types, links, crossroads, encounters, the path taken), so one picture serves both. */
-export function stagesFromRoom(sh: RoomSnapshot['shared']): RouteStage[] {
-  const st = emptyRoute();
-  ROW_SIZES.forEach((n, f) => {
-    const row = sh.map?.[f];
-    st[f].options = Array.from({ length: n }, (_, k) => ({ mon: null, type: ((row?.length === n ? row[k]?.type : null) ?? '').toLowerCase() as TypeName || null, event: null, links: [], linkEvents: {} }));
-    st[f].chosen = f < 3 ? sh.taken?.[f] ?? null : null;
-  });
-  const L = sh.lair;
-  (L?.links ?? []).forEach((rowLinks, f) => rowLinks.forEach((js, k) => { const o = st[f]?.options[k]; if (o) o.links = js.slice(); }));
-  for (const c of L?.cross ?? []) for (const [f, k] of c.sources) { const o = st[f]?.options[k]; if (o) o.cross = true; }
-  for (const e of L?.events ?? []) for (const k of e.ks ?? (e.k != null ? [e.k] : [])) {
-    const o = st[e.f]?.options[k]; if (!o) continue;
-    if (e.j === null) { o.post = e.kind as RouteEvent; o.cross = true; } else o.linkEvents = { ...o.linkEvents, [e.j]: e.kind as RouteEvent };
-  }
-  return st;
 }

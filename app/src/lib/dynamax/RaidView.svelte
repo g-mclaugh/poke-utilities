@@ -2,7 +2,8 @@
   import MonBadge from './MonBadge.svelte';
   import LairMap from './LairMap.svelte';
   import type { Advisor } from './advisor';
-  import { stagesFromRoom, type RoomSnapshot } from './room.svelte';
+  import type { RoomSnapshot } from './room.svelte';
+  import { lairFromRoom } from './lairStages';
   import { HP_FRAC, type HpState, type Mon } from './types';
 
   /** The whole raid on one screen, read-only: it only shows what the consoles in the room send. */
@@ -32,7 +33,6 @@
     return { p, name: sh.names?.[p] ?? `Player ${p + 1}`, mon: pm, feeding: !!v?.me, hp: f == null ? ('full' as HpState) : hpState(f, 1), known: f != null, v };
   }));
 
-  const stages = $derived(stagesFromRoom(sh));
   const haveMap = $derived(Array.isArray(sh.map) && sh.map.length >= 3);
 
   // advice for the player the viewer chose, from that player's own console feed
@@ -67,7 +67,7 @@
     <section class="dm-card">
       <h3>Lair map</h3>
       {#if !haveMap}<p class="dm-note">Waiting for a console to read the map.</p>{:else}
-        <LairMap stages={stages} />
+        <LairMap input={lairFromRoom(sh)} />
       {/if}
     </section>
 

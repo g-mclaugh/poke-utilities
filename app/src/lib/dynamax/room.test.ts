@@ -40,15 +40,20 @@ describe('room snapshot -> run', () => {
   });
 });
 
-import { stagesFromRoom } from './room.svelte';
-describe('room map -> stages', () => {
-  it('carries types, links, crossroads, encounters and the path taken', () => {
-    const st = stagesFromRoom({ map: rows, taken: [1, null, null], lair: { links: [[[0, 1], [1, 2]]], cross: [{ sources: [[0, 0]] }], events: [{ f: 0, ks: [0], j: 1, kind: 'berries' }, { f: 0, k: 1, j: null, kind: 'scientist' }] } });
-    expect(st.map((s) => s.options.length)).toEqual([2, 4, 4, 1]);
-    expect(st[0].options.map((o) => o.type)).toEqual(['fire', 'water']);
-    expect(st[0].chosen).toBe(1);
-    expect(st[0].options[0].links).toEqual([0, 1]); expect(st[0].options[0].cross).toBe(true);
-    expect(st[0].options[0].linkEvents).toEqual({ 1: 'berries' });
-    expect(st[0].options[1].post).toBe('scientist');
+import { lairFromRoom, lairFromStages } from './lairStages';
+import { layoutLair, type LairLayout } from './lair';
+import fixture from './lair.fixture.json';
+describe('the shared lair layout', () => {
+  it('draws the shared fixtures exactly as the console does', () => {
+    for (const k of fixture as { name: string; input: Parameters<typeof layoutLair>[0]; opts: Parameters<typeof layoutLair>[1]; expected: LairLayout }[]) expect(layoutLair(k.input, k.opts), k.name).toEqual(k.expected);
+  });
+  it('the room feed and the solo route give the same picture for the same lair', () => {
+    const r = fresh();
+    rows.forEach((row, f) => row.forEach((c, k) => r.setOption(f, k, { type: c.type.toLowerCase() as never })));
+    [[0, 1], [1, 2]].forEach((js, k) => js.forEach((j) => r.toggleLink(0, k, j)));
+    r.setCross(0, 0, true); r.setPost(0, 0, 'scientist'); r.setEdge(0, 0, 1, 'berries');
+    const solo = layoutLair(lairFromStages(r.route), { W: 400 });
+    const room = layoutLair(lairFromRoom({ map: rows, lair: { links: [[[0, 1], [1, 2]], [], []], cross: [{ sources: [[0, 0]] }], events: [{ kind: 'scientist', f: 0, k: 0, j: null }, { kind: 'berries', f: 0, k: 0, j: 1 }] } }), { W: 400 });
+    expect(room).toEqual(solo);
   });
 });

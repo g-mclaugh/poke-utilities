@@ -1,0 +1,23 @@
+name: Dynamax core in sync
+# The advice logic and the map layout live in g-mclaugh/dynamax-console (core/). This site keeps synced copies; fail when they drift.
+on:
+  push:
+    branches: [main]
+    paths: ['app/src/lib/dynamax/**', 'data/dynamax_adventures.json', 'app/scripts/sync-dynamax-core.mjs']
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: g-mclaugh/dynamax-console
+          path: dynamax-console
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare with the console's core/
+        run: node app/scripts/sync-dynamax-core.mjs dynamax-console --check

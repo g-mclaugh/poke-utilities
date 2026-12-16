@@ -2,6 +2,7 @@
   import PathTile from './PathTile.svelte';
   import { ROW_SIZES, isFilled } from './types';
   import LairMap from './LairMap.svelte';
+  import { lairFromStages } from './lairStages';
   import TypeRank from './TypeRank.svelte';
   import type { Run } from './run.svelte';
   let { run }: { run: Run } = $props();
@@ -38,8 +39,9 @@
   <TypeRank {run} />
 
   <div class="lair">
-    <LairMap stages={run.route} best={map && anyChoice ? map.best.pick : null} selected={sel} onselect={(f, k) => (sel = sel && sel[0] === f && sel[1] === k ? null : [f, k])}
-      onedge={(f, k, j) => run.cycleEdge(f, k, j)} onpost={(f, k) => run.cyclePost(f, k)} />
+    <LairMap input={lairFromStages(run.route, { best: map && anyChoice ? map.best.pick : null, cur: run.nextFork, typeOf: (f, k) => run.route[f].options[k]?.type ?? adv.mon(run.route[f].options[k]?.mon)?.types[0] ?? null })}
+      selected={sel} startEvents={run.route[0].options.map((o) => o?.event ?? null)} onselect={(f, k) => (sel = sel && sel[0] === f && sel[1] === k ? null : [f, k])}
+      onmark={(m) => (m.edge.j === null ? run.cyclePost(m.edge.f, m.edge.k) : run.cycleEdge(m.edge.f, m.edge.k, m.edge.j))} onstart={(j) => run.cycleEdge(-1, 0, j)} />
     <p class="dm-note" style="text-align:center;margin:4px 0 0">Tap a path to set its type, species and where it leads. Tap a <b>+</b> on a line for the encounter on it (🍓 berries, 🧪 scientist, 🎒 backpacker).</p>
     {#if sel}
       <div class="tiles one" style={`--n:${ROW_SIZES[sel[0]]}`}>
