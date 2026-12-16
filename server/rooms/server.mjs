@@ -7,6 +7,7 @@
 //   POST /api/rooms/:code/player/:slot   { t, value }                      one player's own slice
 import http from 'node:http';
 import { Rooms, RoomError, GuessLimit, LIMITS } from './rooms.mjs';
+import { pathToFileURL } from 'node:url';
 
 export function makeServer(rooms = new Rooms(), guesses = new GuessLimit()) {
   const send = (res, status, body) => { res.writeHead(status, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)); };
@@ -53,7 +54,8 @@ export function makeServer(rooms = new Rooms(), guesses = new GuessLimit()) {
   return server;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// run directly (node server.mjs): pathToFileURL gives file:///C:/... on Windows, where a plain file:// + path never matched
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 8780);
   makeServer().listen(port, '127.0.0.1', () => console.log('rooms listening on 127.0.0.1:' + port));
 }

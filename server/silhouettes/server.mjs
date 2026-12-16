@@ -7,6 +7,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { Queue, UploadError, LIMITS } from './silhouettes.mjs';
+import { pathToFileURL } from 'node:url';
 
 export function makeServer(queue, token) {
   const send = (res, status, body, type = 'application/json') => { res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'access-control-allow-origin': '*' }); res.end(type === 'application/json' ? JSON.stringify(body) : body); };
@@ -41,7 +42,8 @@ export function makeServer(queue, token) {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// run directly (node server.mjs): pathToFileURL gives file:///C:/... on Windows, where a plain file:// + path never matched
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 8781);
   const token = process.env.ADMIN_TOKEN_FILE ? fs.readFileSync(process.env.ADMIN_TOKEN_FILE, 'utf8').trim() : '';
   makeServer(new Queue(process.env.SIL_DIR || './queue'), token).listen(port, '127.0.0.1', () => console.log('silhouette queue listening on 127.0.0.1:' + port));
