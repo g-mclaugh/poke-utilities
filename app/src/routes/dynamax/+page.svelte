@@ -15,9 +15,19 @@
   import { RoomLink } from '#lib/dynamax/room.svelte';
   import BossCounters from '#lib/dynamax/BossCounters.svelte';
 
+  let wide = $state(false);
   const run = new Run();
   const room = new RoomLink();
-  onMount(() => { run.init(); });
+  onMount(() => {
+    run.init();
+    const mq = matchMedia('(min-width: 1180px)'); wide = mq.matches;
+    const on = (e: MediaQueryListEvent) => (wide = e.matches); mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  });
+  // on a wide screen everything is on one dashboard and the step follows the run by itself: picking, fighting, or after a fight
+  // (who took the Pokémon, the encounters, choosing the path on the map)
+  const step = $derived(run.fightDone ? 'after' : run.battle > 1 || run.tab === 'fight' ? 'fight' : 'start');
+  const stepName = $derived(({ start: 'Getting ready', fight: run.battle >= 4 ? 'Boss fight' : `Fight ${run.battle}`, after: run.lost ? 'Run over' : run.battle >= 4 ? 'Boss beaten' : `After fight ${run.battle}` } as const)[step]);
   $effect(() => { run.save(); });
   let confirmReset = $state(false);
   let setup = $state(false);
@@ -31,7 +41,7 @@
 </script>
 
 <svelte:head><title>Dynamax Adventures · PokéUtilities</title></svelte:head>
-<div class="page">
+<div class="page" class:wide>
   {#if !started && room.status === 'off'}
     <h1>Dynamax Adventures <span class="tag">what to pick, use, claim and take</span></h1>
     <p class="sub">Aim: beat three regular fights and the legendary, for four shiny rolls. Set your target and group before you start; during the run it is one tap per turn. Saved in this browser.</p>
@@ -75,7 +85,20 @@
 
     {#if run.boss}
       {#if started}<StatusBar {run} />{/if}
-      <BossCounters {run} />
+      {#if !wide}<BossCounters {run} />{/if}
+      {#if wide}
+        <div class="dash">
+          <div class="col"><RouteMap {run} dash /></div>
+          <div class="col">
+            <div class="dm-card stepbar"><b>Right now</b><span class="dm-pill">{stepName}</span></div>
+            {#if step === 'start'}<StartPick {run} />{:else if step === 'fight'}<Fight {run} />{:else}<After {run} dash />{/if}
+          </div>
+          <div class="col">
+            <BossCounters {run} />
+            <TeamCard {run} />
+          </div>
+        </div>
+      {:else}
       <div class="dm-tabs" role="tablist" aria-label="Run step">
         {#each tabs as [k, l]}<button type="button" role="tab" aria-selected={run.tab === k} class="dm-btn" class:on={run.tab === k} onclick={() => (run.tab = k)}>{l}</button>{/each}
       </div>
@@ -88,6 +111,8 @@
         <details class="dm-card team"><summary>Your team, items and PP</summary><TeamCard {run} /></details>
       {/if}
 
+      {/if}
+
       <section class="dm-card">
         <h3>How it works</h3>
         <p class="dm-note" style="margin:0">Levels, abilities and movesets come from Serebii; base stats and move data from PokeAPI; the Backpacker’s 23-item pool from Angnix’s Dynamax Adventure guide on GameFAQs. Rentals have random IVs and natures every run, so the advice compares types, moves and base stats rather than exact numbers. The team shares 4 hearts for the whole run (each faint costs one; the Pokémon is back at full HP next turn), PP never refills between fights, the Dynamax energy goes round the team in order and carries over between fights, and a fight is lost after 10 turns. Bosses can send out a shockwave that wipes stat changes and switches off most abilities. These are estimates, not a simulation: when the game shows you something the advisor doesn’t know, trust the game.</p>
@@ -98,6 +123,10 @@
 </div>
 
 <style>
+  :global(.page.wide) { max-width: 1600px; }
+  .dash { display: grid; grid-template-columns: minmax(400px, 1fr) minmax(420px, 1.1fr) minmax(320px, .85fr); gap: 12px; align-items: start; }
+  .dash .col { min-width: 0; }
+  .stepbar { display: flex; align-items: center; justify-content: space-between; margin-top: 0; }
   .mini { margin-top: 6px; justify-content: space-between; }
   .team summary { cursor: pointer; font-weight: 700; font-size: 14px; }
   .team :global(.dm-card) { border: 0; padding: 0; margin: 8px 0 0; background: none; }

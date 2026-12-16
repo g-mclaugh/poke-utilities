@@ -8,7 +8,7 @@
   import { displayName } from './calc';
   import { FORKS, type RouteEvent } from './types';
   import type { Run } from './run.svelte';
-  let { run }: { run: Run } = $props();
+  let { run, dash = false }: { run: Run; dash?: boolean } = $props();
   const adv = $derived(run.advisor!);
   const plan = $derived(run.plan());
   const foe = $derived(adv.mon(run.lastFoe));
@@ -80,11 +80,18 @@
     </section>
   {/if}
 
+  {#if dash}
+    <div class="dm-banner" class:go={taken} aria-live="polite">
+      {#if taken}<b class="big">Path chosen</b>Next: {ev && ev !== 'berries' && !run.eventDone ? 'deal with the encounter on that path, then ' : ''}start the next fight.
+      {:else}<b class="big">{fork === FORKS - 1 ? 'Choose the path to the boss' : `Choose your path to fight ${fork + 1}`}</b>Tap the path on the map, then Take it. Any encounter on the way to it comes next.{/if}
+    </div>
+  {:else}
   <section class="dm-card">
     <h3>{fork === FORKS - 1 ? 'Path to the boss' : `Path to fight ${fork + 1}`}</h3>
     {#if fork < FORKS - 1 && !taken}<TypeRank {run} />{/if}
     <Fork {run} f={fork} {map} canTake={true} showPre={false} />
   </section>
+  {/if}
 
   {#if taken && ev && ev !== 'berries' && !run.eventDone}
     <section class="dm-card" aria-live="polite">
@@ -101,7 +108,7 @@
     <p class="dm-note" style="margin:10px 2px 0">🍓 Berries eaten: everyone healed 50%.</p>
   {/if}
 
-  <button type="button" class="dm-btn pri go" onclick={() => run.nextBattle()}>{run.battle >= 3 ? 'On to the final boss →' : `Start fight ${run.battle + 1} →`}</button>
+  <button type="button" class="dm-btn pri go" disabled={dash && !taken} onclick={() => run.nextBattle()}>{run.battle >= 3 ? 'On to the final boss →' : `Start fight ${run.battle + 1} →`}</button>
 {/if}
 
 <style>

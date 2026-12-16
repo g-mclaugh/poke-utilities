@@ -5,7 +5,7 @@
   import { lairFromStages } from './lairStages';
   import TypeRank from './TypeRank.svelte';
   import type { Run } from './run.svelte';
-  let { run }: { run: Run } = $props();
+  let { run, dash = false }: { run: Run; dash?: boolean } = $props();
   const adv = $derived(run.advisor!);
   const plan = $derived(run.plan());
   const map = $derived(plan ? adv.adviseMap({ stages: run.route, battle: run.battle, fightDone: run.fightDone, team: run.members, plan, foe: run.foe, hearts: run.hearts, preMet: run.preEvent != null }) : null);
@@ -20,7 +20,7 @@
   function clear() { run.route.forEach((s) => { s.options = []; s.chosen = null; s.pre = null; }); }
 </script>
 
-<section class="dm-card">
+<section class="dm-card" class:dash>
   <h3>Route map</h3>
   <p class="dm-sub">Drawn like the lair, from the bottom up: 2 paths into fight 1, then 4, then 4, then the boss. Tap a type on a path (or Species to type a name), then tick which paths above it leads up to. Each line between rows is a path you walk: pick berries 🍓, scientist 🧪 or backpacker 🎒 on it if that path has an encounter.</p>
   {#if !run.members.some((m) => m.mon)}
@@ -62,6 +62,11 @@
   .rl { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--mut); margin-top: 2px; }
   .rl b { color: var(--txt); white-space: nowrap; }
   .tiles.one .rl { align-items: center; margin-bottom: 4px; }
+  section.dash { display: flex; flex-direction: column; }
+  section.dash > :global(*) { order: 2; }
+  section.dash > h3 { order: 0; }
+  section.dash > .lair { order: 1; margin-top: 0; }
+  section.dash > .dm-sub { display: none; }
   .tiles.one { margin-top: 10px; }
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 </style>

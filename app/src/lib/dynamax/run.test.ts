@@ -492,3 +492,26 @@ describe('after a fight', () => {
     expect(b.plan()!.next).toEqual({}); // boss path
   });
 });
+
+describe('a crossroads after fight 2', () => {
+  it('walks fight, encounter, crossroads, path, encounter, next fight', () => {
+    const r = solo();
+    for (let k = 0; k < 4; k++) r.setOption(1, k, { type: 'water' }), r.setOption(2, k, { type: 'grass' });
+    r.setOption(0, 0, { type: 'fire' }); r.setOption(0, 1, { type: 'ice' });
+    r.toggleLink(0, 0, 1); r.toggleLink(0, 1, 2);
+    // fight 2's path 1 leads through a crossroads to fights 3B and 3C, with a scientist on the way into the crossroads and a backpacker on the line to 3C
+    r.toggleLink(1, 1, 1); r.toggleLink(1, 1, 2); r.setCross(1, 1, true); r.setPost(1, 1, 'scientist'); r.setEdge(1, 1, 2, 'backpacker');
+    r.take(0, 0); r.nextBattle(); r.battle = 2; r.fightDone = false;      // fight 1 done, now in fight 2 via path B of row 2
+    r.take(1, 1);
+    r.defeated();
+    expect(r.fightDone).toBe(true); expect(r.tab).toBe('after');
+    expect(r.plannedPre()).toBe('scientist');                              // the encounter on the way into the crossroads
+    expect(r.nextFork).toBe(2);
+    r.takeOnMap(2, 2);                                                     // choose path C at the crossroads
+    expect(r.route[2].chosen).toBe(2);
+    expect(r.pathEvent()).toBe('backpacker');                              // the encounter on that line
+    expect(r.tab).toBe('after');                                           // it has to be dealt with before the fight
+    r.eventDone = true; r.nextBattle();
+    expect(r.battle).toBe(3); expect(r.fightDone).toBe(false); expect(r.tab).toBe('fight');
+  });
+});
