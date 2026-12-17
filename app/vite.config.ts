@@ -14,6 +14,10 @@ export default defineConfig({
     })
   ],
   // dev only: the Dynamax rooms service (server/rooms/server.mjs) behind the same /api/rooms path the live site's Caddy gives it
-  server: { proxy: { '/api/rooms': { target: process.env.ROOMS_URL || 'http://127.0.0.1:8780', changeOrigin: true } } },
+  server: { proxy: {
+    '/api/rooms': { target: process.env.ROOMS_URL || 'http://127.0.0.1:8780', changeOrigin: true },
+    // the progress sync service (server/sync/server.mjs), behind /api/sync on the live site too
+    '/api/sync': { target: process.env.SYNC_URL || 'http://127.0.0.1:8782', changeOrigin: true }
+  } },
   test: { include: ['src/**/*.test.ts'] }
 });

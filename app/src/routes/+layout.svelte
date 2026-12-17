@@ -5,6 +5,7 @@
   import { resolve } from '$app/paths';
   import Planner from '#lib/components/Planner.svelte';
   import Toasts from '#lib/components/Toasts.svelte';
+  import SyncBanner from '#lib/components/SyncBanner.svelte';
   import { openPlanner } from '#lib/stores';
   import { NAV } from '#lib/nav';
   import { GAME_LIST } from '#lib/gameTools';
@@ -74,6 +75,7 @@
       <a class="backup" href={resolve('/backup', {})} class:on={on('/backup')}>💾 Backup</a>
     </div>
   </header>
+  <SyncBanner />
   <main>{@render children()}</main>
 </div>
 <Planner />

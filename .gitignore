@@ -3,3 +3,4 @@ index_test.html
 *.bak
 scripts/.pokeapi-cache/
 __pycache__/
+server/sync/data/
