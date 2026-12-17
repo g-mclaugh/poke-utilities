@@ -192,6 +192,15 @@ describe('Dec 17 feedback', () => {
       expect(t).toMatch(new RegExp(`(${pair.join('|')})'s`));
     }
   });
+  it('shows every status and confusion from the battle log', () => {
+    const me = find('Politoed'), foe = find('Lycanroc', 'Midnight');
+    const st = mk(me, foe); (st.fight as any).mods = { stages: {}, burned: [], para: [], helped: [], screens: {}, status: { kit: 'slp' }, confused: ['kit', 'foe'] };
+    (st.fight as any).foe_status = 'brn';
+    const fs = L.fightState(st, { me: me.id }, d);
+    expect(fs.me.map((c: any) => c.t)).toEqual(['asleep', 'confused']);
+    expect(fs.foe.map((c: any) => c.t)).toEqual(['confused', 'burned']);
+    expect(fs.foe[0].title).toMatch(/hit itself/);
+  });
   it('explains each chip on hover', () => {
     expect(L.chipHelp({ t: '+2 Atk' })).toMatch(/Attack ×2/);
     expect(L.chipHelp({ t: 'Psychic Terrain' })).toMatch(/priority/);
