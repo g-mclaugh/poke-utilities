@@ -64,6 +64,9 @@ export class Run {
   foeStatus = $state<Status | null>(null);
   /** the foe is acting twice a turn (bosses do once their HP is low; Klang and Klinklang always do) */
   twice = $state(false);
+  /** weather and terrain on the field this fight (Max Moves set them; some abilities too): damage, Speed abilities and priority use them */
+  weather = $state<string | null>(null);
+  terrain = $state<string | null>(null);
   /** every Pokémon beaten this run, in order (the boss last), for the shiny check at the end */
   battled = $state<string[]>([]);
   /** the run ended early: all hearts gone, or blown out of the den */
@@ -169,7 +172,7 @@ export class Run {
       this.eventDone = !!s.eventDone;
       this.preEvent = s.preEvent === 'berries' || s.preEvent === 'scientist' || s.preEvent === 'backpacker' ? s.preEvent : null;
       this.claimed = s.claimed ?? null;
-      this.foeStatus = s.foeStatus ?? null; this.twice = !!s.twice;
+      this.foeStatus = s.foeStatus ?? null; this.twice = !!s.twice; this.weather = s.weather ?? null; this.terrain = s.terrain ?? null;
       this.battled = Array.isArray(s.battled) ? s.battled.filter((x: string) => a.mon(x)) : [];
       this.lost = !!s.lost;
       this.pending = s.pending && typeof s.pending.k === 'number' && (s.pending.kind === 'finish' || s.pending.kind === 'recharge') ? s.pending : null;
@@ -186,7 +189,7 @@ export class Run {
       v: 2, target: this.target, members: this.members, tab: this.tab, battle: this.battle, startOptions: this.startOptions,
       next: this.next, foe: this.foe, turn: this.turn, dmx: this.dmx, hearts: this.hearts, stages: this.stages, foeStages: this.foeStages, abilitiesOff: this.abilitiesOff,
       lastFoe: this.lastFoe, scientist: this.scientist, route: this.route, fightDone: this.fightDone, offeredItems: this.offeredItems, offers: this.offers, foeLocked: this.foeLocked, eventDone: this.eventDone, preEvent: this.preEvent, claimed: this.claimed,
-      foeStatus: this.foeStatus, twice: this.twice, battled: this.battled, lost: this.lost, pending: this.pending
+      foeStatus: this.foeStatus, twice: this.twice, weather: this.weather, terrain: this.terrain, battled: this.battled, lost: this.lost, pending: this.pending
     });
   }
   save() {
@@ -251,6 +254,8 @@ export class Run {
   setStatusQuiet(i: number, st: Status | null) { const m = this.members[i]; if (m && (m.status ?? null) !== st) m.status = st; }
   setFoeStatus(st: Status | null) { this.mark(); this.foeStatus = st; }
   setTwice(v: boolean) { this.mark(); this.twice = v; }
+  setWeather(w: string | null) { this.mark(); this.weather = w; }
+  setTerrain(t: string | null) { this.mark(); this.terrain = t; }
   /** Klang and Klinklang attack twice from the start. */
   private startsTwice(id: string | null) { const m = this.advisor?.mon(id); return !!m && (m.name === 'Klang' || m.name === 'Klinklang'); }
   /** PP a move costs against this foe: Pressure makes every move aimed at it cost 2 (your own setup and Max Guard still cost 1). */
@@ -624,7 +629,7 @@ export class Run {
     if (this.dmx.active) this.dmx = { ...this.dmx, active: false, left: 0, meter: 0, holder: passEnergy(this.dmx.holder, this.members.length, []) };
     this.dmx = { ...this.dmx, used: [] };
     this.turn = 1; this.pending = null;
-    this.stages = {}; this.foeStages = {}; this.abilitiesOff = false;
+    this.stages = {}; this.foeStages = {}; this.abilitiesOff = false; this.weather = null; this.terrain = null;
     this.scientist = null; this.offeredItems = []; this.offers = {}; this.claimed = null; this.eventDone = false; this.preEvent = null;
     for (const m of this.members) if (m.hp === 'fainted') m.hp = 'full';
   }
@@ -649,7 +654,7 @@ export class Run {
     this.fightDone = false;
     this.turn = 1; this.pending = null;
     if (!this.dmx.active && this.dmx.meter < 3) this.dmx = { ...this.dmx, meter: this.dmx.meter + 1 };
-    this.stages = {}; this.foeStages = {}; this.abilitiesOff = false;
+    this.stages = {}; this.foeStages = {}; this.abilitiesOff = false; this.weather = null; this.terrain = null;
    
     this.tab = 'fight';
   }
@@ -664,7 +669,7 @@ export class Run {
   reset() {
     this.members = this.members.map((m, i) => ({ ...blank(i), kind: m.kind, id: m.id, item: null }));
     this.battle = 1; this.tab = 'start'; this.startOptions = [null, null, null]; this.next = {}; this.foe = null;
-    this.turn = 1; this.dmx = freshMeter(); this.hearts = LIVES; this.stages = {}; this.foeStages = {}; this.abilitiesOff = false;
+    this.turn = 1; this.dmx = freshMeter(); this.hearts = LIVES; this.stages = {}; this.foeStages = {}; this.abilitiesOff = false; this.weather = null; this.terrain = null;
     this.lastFoe = null; this.scientist = null; this.route = emptyRoute(); this.fightDone = false; this.offeredItems = []; this.offers = {}; this.foeLocked = 0;
     this.eventDone = false; this.preEvent = null; this.claimed = null; this.foeStatus = null; this.twice = false; this.battled = []; this.lost = false; this.pending = null;
     this.history = []; this.canUndo = false;

@@ -149,6 +149,20 @@ describe('terrain in the damage and the move advice', () => {
   });
 });
 
+describe('the battle log\'s stat changes and burns reach the move advice', () => {
+  it('a +2 Attack raises the physical move\'s damage, a burn halves it', () => {
+    const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');
+    const mk = (mods: any) => ({ phase: 'battle', screen: 'battle', fight_no: 1, pick: { players: ['Kit'], picks: { Kit: me.id } }, party: [],
+      battle: { me: me.id, foe: foe.id, foe_hp: 1, hp: 1, hpmax: 1, moves: me.moves.map((n) => ({ name: n, shown: n, pp: 10 })) },
+      fight: { turn: 2, dynamax: { ready: false }, used: [], mods: { stages: {}, burned: [], para: [], helped: [], screens: {}, ...mods } } });
+    const dmgOf = (mods: any) => L.computeFight(mk(mods), { me: me.id }, d, { moves: me.moves, me: me.id }).menu.find((m: any) => m.label === 'Tail Slap').dmg;
+    const plain = dmgOf({});
+    expect(dmgOf({ stages: { kit: { atk: 2 } } })).toBeGreaterThan(plain * 1.8);
+    expect(dmgOf({ burned: ['kit'] })).toBeLessThan(plain * 0.6);
+    expect(dmgOf({ stages: { foe: { def: -2 } } })).toBeGreaterThan(plain * 1.8);
+  });
+});
+
 describe('the damage check', () => {
   it('compares each measured hit with the calc, under the conditions the battle log gave', () => {
     const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');

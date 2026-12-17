@@ -1,5 +1,7 @@
 <script lang="ts">
   import MonBadge from './MonBadge.svelte';
+  import FightChips from './FightChips.svelte';
+  import TurnOrder from './TurnOrder.svelte';
   import TypeChip from '#lib/components/TypeChip.svelte';
   import type { Advisor } from './advisor';
   import type { RoomSnapshot } from './room.svelte';
@@ -34,6 +36,8 @@
     out = { best: r?.ok && r.source === 'map' ? r.path : null, chosen: r?.ok && r.source === 'map' ? r.chosen ?? null : null, cur: r?.ok && r.source === 'map' ? r.row : null, mates: team?.mates ?? [] };
   });
   const fight = $derived(inp && now && scr === 'battle' ? (dep(route), guard(() => L.computeFight(inp.s, inp.ctl, data, inp.memo))) : null);
+  // stat changes, status, screens and the turn order, from the console's battle log (the same as its own page shows)
+  const fs = $derived(inp && now && scr === 'battle' ? guard(() => L.fightState(inp.s, inp.ctl, data)) : null);
   const pick = $derived(inp && now && scr === 'pick' ? guard(() => L.computePick(inp.s, inp.ctl, data, inp.memo)) : null);
   const f2 = $derived.by(() => { const o = { ...(inp?.foes ?? {}) }; const s = inp?.s; if (s?.swap?.new) o[String(s.fight_no || 0)] = s.swap.new; return o; });
   const swap = $derived(inp && now && (scr === 'swap' || scr === 'catch') ? (dep(route), guard(() => L.computeSwap(inp.s, inp.ctl, data, f2))) : null);
@@ -144,10 +148,11 @@
     {:else if scr === 'battle'}
       <div class="vs">
         <div class="fc"><span class="dm-note">YOU</span>{#if mon(inp.s.battle?.me || inp.ctl.me)}<MonBadge mon={mon(inp.s.battle?.me || inp.ctl.me)!} size={44} />{/if}
-          {#if meHp != null}<div class="dm-bar"><i style="width:{pct(meHp)}%;background:{hpColor(meHp)}"></i></div>{/if}</div>
+          {#if meHp != null}<div class="dm-bar"><i style="width:{pct(meHp)}%;background:{hpColor(meHp)}"></i></div>{/if}<FightChips chips={fs?.me} /></div>
         <div class="fc"><span class="dm-note">FOE</span>{#if mon(inp.s.battle?.foe)}<MonBadge mon={mon(inp.s.battle.foe)!} size={44} />{/if}
-          {#if inp.s.battle?.foe_hp != null}<div class="dm-bar"><i style="width:{pct(inp.s.battle.foe_hp)}%;background:{hpColor(inp.s.battle.foe_hp)}"></i></div>{/if}</div>
+          {#if inp.s.battle?.foe_hp != null}<div class="dm-bar"><i style="width:{pct(inp.s.battle.foe_hp)}%;background:{hpColor(inp.s.battle.foe_hp)}"></i></div>{/if}<FightChips chips={fs?.foe} /></div>
       </div>
+      <TurnOrder {fs} {advisor} />
       {#if fight?.ok && fight.cheer}
         <div class="hero">📣 Cheer</div><p class="dm-note">{fight.notes[0]}</p>
       {:else if fight?.ok}

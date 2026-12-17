@@ -14,6 +14,8 @@
   import { HP_FRAC } from './types';
   import { FIGHT_TURNS } from './advisor';
   import type { Run } from './run.svelte';
+  import TurnOrder from './TurnOrder.svelte';
+  import { makeConsoleLogic } from './consoleLogic';
   let { run }: { run: Run } = $props();
   const adv = $derived(run.advisor!);
   const base = $derived(adv.mon(run.me.mon));
@@ -21,10 +23,32 @@
   const foe = $derived(adv.mon(run.foe));
   const final = $derived(run.battle >= 4);
   $effect(() => { if (final && run.target && run.foe !== run.target) run.setFoe(run.target); });
+  // the turn order, by the console's own code (core/logic.js fightState) on what is set here: Speed with your stat stages, burns
+  // and paralysis, the weather and terrain (Swift Swim, Surge Surfer...), abilities switched off by the shockwave
+  const L = makeConsoleLogic();
+  const names = $derived(run.members.map((_, i) => run.name(i)));
+  const fs = $derived.by(() => {
+    if (!run.me.mon || !run.foe) return null;
+    const n = names, by = (st: string) => n.filter((_, i) => run.members[i].status === st);
+    const s = {
+      pick: { players: n, picks: Object.fromEntries(n.map((x, i) => [x, run.members[i].mon]).filter(([, v]) => v)) }, party: [],
+      battle: { me: run.me.mon, foe: run.foe },
+      fight: { turn: run.turn, weak: run.twice, foe_status: run.foeStatus, weather: run.weather, terrain: run.terrain, used: [],
+        down: n.filter((_, i) => run.members[i].hp === 'fainted'),
+        mods: { stages: { [n[0]]: run.stages, foe: run.foeStages }, burned: by('brn'), para: by('par'), helped: [], screens: {},
+          nullified: run.abilitiesOff, abil_back: n.slice(1) } }
+    };
+    try { return L.fightState(s, { me: run.me.mon }, adv.d); } catch { return null; }
+  });
+  const beforeFoe = (i: number) => {
+    const o = fs?.order ?? [], me = o.findIndex((x: any) => !x.foe && x.name === names[i]), f = o.findIndex((x: any) => x.foe);
+    return me < 0 || f < 0 || o[me].spe == null || o[me].spe === o[f].spe ? null : me < f;
+  };
   const common = $derived({
     hp: run.me.hp, turn: run.turn, allies: run.allies, humans: run.humans, lowestAllyHp: run.lowestAlly,
     pp: run.me.pp, hearts: run.hearts, fightsLeft: Math.max(0, 3 - run.battle), stages: run.stages, foeStages: run.foeStages, boss: final ? null : run.boss,
-    status: run.me.status, foeStatus: run.foeStatus, twice: run.twice, pending: run.pending
+    status: run.me.status, foeStatus: run.foeStatus, twice: run.twice, pending: run.pending,
+    weather: run.weather, terrain: run.terrain, beforeFoe: beforeFoe(0)
   });
   const advice = $derived(me && foe ? adv.adviseBattle({ me, foe, dyn: run.dyn, dynTurn: run.dynTurn, dmaxIn: run.dmaxIn, dmaxUsed: (run.dmx.used ?? []).includes(0) && run.dyn !== 'active', holder: run.name(run.dmx.holder), ...common }) : null);
   // the last regular fight: the Dynamax meter carries into the boss fight, so the call below also looks ahead to it
@@ -88,7 +112,8 @@
       const a = adv.adviseBattle({
         me: withItem(mon, m.item), hp: m.hp, foe, turn: run.turn, dyn: maxNow ? 'active' : 'unavailable', dynTurn: active ? Math.max(1, 3 - run.dmx.left) : 1,
         allies: run.allies, humans: run.humans, lowestAllyHp: run.lowestAlly, pp: adv.memberPP(m), hearts: run.hearts,
-        foeStages: run.foeStages, boss: final ? null : run.boss, fightsLeft: Math.max(0, 3 - run.battle), status: m.status, foeStatus: run.foeStatus, twice: run.twice
+        foeStages: run.foeStages, boss: final ? null : run.boss, fightsLeft: Math.max(0, 3 - run.battle), status: m.status, foeStatus: run.foeStatus, twice: run.twice,
+        weather: run.weather, terrain: run.terrain, beforeFoe: beforeFoe(i)
       });
       const pick = a.rows.find((r) => r.pick);
       const nm = pick ? (maxNow ? (pick.cat === 'status' ? 'Max Guard' : pick.maxName ?? pick.move) : pick.move) : null;
@@ -127,7 +152,14 @@
     <div class="dm-row" style="gap:6px;margin-top:6px">
       <StatusPick value={run.foeStatus} onchange={(s) => run.setFoeStatus(s)} label={`${foe.name} status`} />
       <button type="button" class="dm-btn sm" class:on={run.twice} aria-pressed={run.twice} onclick={() => run.setTwice(!run.twice)}>{run.twice ? '✓ Acting twice' : 'Acting twice?'}</button>
+      <select class="fld" value={run.weather ?? ''} onchange={(e) => run.setWeather(e.currentTarget.value || null)} aria-label="Weather" title="Weather on the field">
+        <option value="">No weather</option><option value="sun">Sun</option><option value="rain">Rain</option><option value="sand">Sandstorm</option><option value="hail">Hail</option>
+      </select>
+      <select class="fld" value={run.terrain ?? ''} onchange={(e) => run.setTerrain(e.currentTarget.value || null)} aria-label="Terrain" title="Terrain on the field">
+        <option value="">No terrain</option><option value="electric">Electric Terrain</option><option value="grassy">Grassy Terrain</option><option value="psychic">Psychic Terrain</option><option value="misty">Misty Terrain</option>
+      </select>
     </div>
+    <TurnOrder {fs} advisor={adv} field={false} />
   {/if}
 
   {#if !me}
@@ -239,6 +271,7 @@
 </section>
 
 <style>
+  .fld { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; background: var(--deep); color: var(--txt); border: 1px solid var(--line); }
   .fixb { border-color: #f59e0b; min-height: 40px; }
   .head { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid #2f7d4f; background: #12301f; }
   .head.max { border-color: #b4549b; background: #3a1533; }
