@@ -1,0 +1,108 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Advisor, noEffectNow } from './advisor';
+import { makeConsoleLogic } from './consoleLogic';
+import { playerInputs, roster } from './roomInputs';
+import type { RoomSnapshot } from './room.svelte';
+import type { DexData } from './types';
+
+const d = JSON.parse(readFileSync(new URL('../../../../data/dynamax_adventures.json', import.meta.url), 'utf8')) as DexData;
+const A = new Advisor(d);
+const find = (name: string, form = '') => [...d.rentals, ...d.bosses].find((m) => m.name === name && m.form === form)!;
+
+describe('moves that do nothing the second time (Dec 16: Future Sight and Reflect were advised every turn)', () => {
+  it('a screen is up for 5 turns, whoever put it up', () => {
+    expect(noEffectNow('Reflect', { turn: 3, used: [{ move: 'Reflect', turn: 1, mine: false }] })).toMatch(/already up: 3 more turns/);
+    expect(noEffectNow('Reflect', { turn: 6, used: [{ move: 'Reflect', turn: 1, mine: true }] })).toBeNull();
+  });
+  it('Future Sight fails until yours has landed', () => {
+    expect(noEffectNow('Future Sight', { turn: 2, used: [{ move: 'Future Sight', turn: 1, mine: true }] })).toMatch(/fails/);
+    expect(noEffectNow('Future Sight', { turn: 3, used: [{ move: 'Future Sight', turn: 1, mine: true }] })).toMatch(/fails/);
+    expect(noEffectNow('Future Sight', { turn: 4, used: [{ move: 'Future Sight', turn: 1, mine: true }] })).toBeNull();
+    expect(noEffectNow('Future Sight', { turn: 2, used: [{ move: 'Future Sight', turn: 1, mine: false }] })).toBeNull();
+  });
+  it('the fight advice drops them', () => {
+    const me = find('Slowking'), foe = find('Cinccino');
+    const used = [{ move: 'Future Sight', turn: 1, mine: true }];
+    const r = A.adviseBattle({ me, hp: 'full', foe, turn: 2, dyn: 'unavailable', allies: 3, humans: 0, used });
+    const fs = r.rows.find((x) => x.move === 'Future Sight')!;
+    expect(fs.score).toBe(0); expect(fs.pick).toBeFalsy(); expect(fs.tags[0]).toMatch(/fails/);
+    const m2 = find('Metang'), u2 = [{ move: 'Reflect', turn: 1, mine: false }];
+    const r2 = A.adviseBattle({ me: m2, hp: 'full', foe: find('Cinccino'), turn: 2, dyn: 'unavailable', allies: 3, humans: 0, used: u2 });
+    expect(r2.rows.find((x) => x.move === 'Reflect')!.score).toBe(0);
+  });
+  it('measured damage factors scale the projected damage', () => {
+    const me = find('Cinccino'), foe = find('Eldegoss');
+    const a = A.adviseBattle({ me, hp: 'full', foe, turn: 1, dyn: 'unavailable', allies: 3, humans: 0 });
+    const b = A.adviseBattle({ me, hp: 'full', foe, turn: 1, dyn: 'unavailable', allies: 3, humans: 0, cal: { normal: 1.5 } });
+    const pa = a.rows.find((x) => x.pick)!, pb = b.rows.find((x) => x.move === pa.move)!;
+    expect(pb.dmg! / pa.dmg!).toBeCloseTo(1.5, 5);
+  });
+});
+
+describe('the damage check', () => {
+  it('compares each measured hit with the calc and leaves out what it cannot judge', () => {
+    const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');
+    const pr = A.predictHit(me.id, me.moves.find((n) => A.move(n).cat !== 'status')!, foe.id)!;
+    const obs = Array.from({ length: 6 }, (_, i) => ({ who: 'Kit', mon: me.id, move: pr.move, foe: foe.id, hp0: 0.9, hp1: 0.9 - pr.frac * 1.2, t: i }));
+    const r = L.damageCheck([...obs, { ...obs[0], crit: true, hp1: 0 }], d);
+    expect(r.rows.length).toBe(7);
+    expect(r.rows[6].skip).toBe('critical hit');
+    expect(r.counts.normal).toBe(6);
+    expect(r.factors.normal).toBeCloseTo(1.2, 2);
+    expect(r.factors.max).toBe(1);                  // no Max Move hits: no change
+    expect(L.damageCheck(obs.slice(0, 3), d).factors.normal).toBe(1);   // fewer than 5 hits: no change yet
+  });
+  it('matches a Max Move to the move it came from', () => {
+    const me = find('Raichu'), foe = find('Eldegoss');
+    const r = A.predictHit(me.id, 'Max Lightning', foe.id);
+    expect(r?.asMax).toBe(true);
+  });
+});
+
+// a room with one console (player 1, Ridley) and three players without one
+const ridley = find('Weezing', 'Galarian'), kit = find('Raichu'), boss = find('Giratina');
+const view = {
+  state: { screen: 'battle', phase: 'battle', fight_no: 2, bosses: [boss.id], pick: { players: ['Ridley', 'Kit', 'Ash', 'Nicki'], picks: { Ridley: ridley.id, Kit: kit.id } },
+    party: [{ hp: 0.9 }, { hp: 0.4 }, {}, {}], route: { hearts: 3 },
+    battle: { me: ridley.id, foe: find('Cinccino').id, hp: 90, hpmax: 100, foe_hp: 0.8, moves: ridley.moves.map((n) => ({ name: n, pp: 10 })), move_menu: true },
+    fight: { turn: 2, dynamax: { ready: true, me_active: false }, used: [] }, encounter: null },
+  ctl: { me: ridley.id, humans: 1 }, foes: { '2': find('Cinccino').id }, memo: { cards: {} }
+};
+const room = (seats = [true, false, false, false]): RoomSnapshot => ({ code: 'ABCDE', rev: 1, shared: {},
+  players: { '0': { me: ridley.id, name: 'Ridley', names: ['Ridley', 'Kit', 'Ash', 'Nicki'], picks: { Ridley: ridley.id, Kit: kit.id }, party: view.state.party, view } as never },
+  seats: seats.map((c) => ({ console: c, viewer: false })) });
+
+describe('a room where only one player shares a console', () => {
+  it('still knows every player and their Pokémon', () => {
+    const r = roster(room());
+    expect(r.map((x) => x.name)).toEqual(['Ridley', 'Kit', 'Ash', 'Nicki']);
+    expect(r[1].mon).toBe(kit.id); expect(r[1].hp).toBe(0.4); expect(r[1].feeding).toBe(false);
+    expect(r[0].feeding).toBe(true);
+  });
+  it('lines the others up after a console that is not player 1', () => {
+    const s = room(); s.players = { '2': s.players['0'] }; s.seats = [false, false, true, false].map((c) => ({ console: c, viewer: false }));
+    expect(roster(s).map((x) => x.name)).toEqual(['Ash', 'Nicki', 'Ridley', 'Kit']);
+  });
+  it('gives a player without a console their own move advice, the whole item pool, and their own swap', () => {
+    const L = makeConsoleLogic();
+    const inp = playerInputs(room(), 1)!;
+    expect(inp.derived).toBe(true);
+    expect(inp.s.pick.players[0]).toBe('Kit');
+    expect(inp.s.battle.me).toBe(kit.id);
+    const f = L.computeFight(inp.s, inp.ctl, d, inp.memo);
+    expect(f.ok).toBe(true);
+    expect(f.menu.length).toBe(4);
+    expect(f.menu.map((m: any) => m.shown).sort()).toEqual([...kit.moves].sort());
+    const items = L.computeItems({ ...inp.s, screen: 'items' }, inp.ctl, d, inp.memo);
+    expect(items.ok).toBe(true); expect(items.all).toBe(true); expect(items.rows.length).toBeGreaterThan(5);
+    const sw = L.computeSwap({ ...inp.s, screen: 'swap' }, inp.ctl, d, { '2': find('Cinccino').id });
+    expect(sw.ok).toBe(true);
+    expect(sw.people.find((p: any) => p.me)?.name).toBe('Kit');
+  });
+  it('drops a console that left', () => {
+    const s = room([false, false, false, false]);
+    expect(playerInputs(s, 0)).toBeNull();
+    expect(roster(s)[0].feeding).toBe(false);
+  });
+});

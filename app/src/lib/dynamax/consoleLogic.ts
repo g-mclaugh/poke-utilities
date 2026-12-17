@@ -18,6 +18,7 @@ export interface ConsoleLogic {
   computeScientist(s: any, ctl: any, data: DexData): any;
   computeTeam(s: any, ctl: any, data: DexData, foes: any, memo: any): any;
   kindsOf(s: any, ctl: any): any[];
+  damageCheck(obs: any[], data: DexData): { rows: any[]; used: number; factors: { normal: number; max: number }; counts: { normal: number; max: number } };
   ranksOf(s: any, ctl: any, id: string): { general: number; generalGrade: string; run: number | null; runGrade: string } | null;
 }
 /** One instance per viewer: the logic keeps its own small caches (the advisor, the last route it chose). */

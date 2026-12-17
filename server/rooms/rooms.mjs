@@ -4,7 +4,10 @@
 import { randomInt, timingSafeEqual } from 'node:crypto';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
-export const LIMITS = { rooms: 200, slots: 4, idleMs: 4 * 3600 * 1000, bodyBytes: 64 * 1024, keys: 64, writesPerMin: 240 };
+export const LIMITS = { rooms: 200, slots: 4, idleMs: 4 * 3600 * 1000, bodyBytes: 64 * 1024, keys: 64, writesPerMin: 240,
+  // a console keeps its player slot by writing or re-claiming at least every 15 s; silent for consoleMs, the slot is free again.
+  // A viewer on the site holds its slot while its stream is open, and for viewerGraceMs after (a page reload keeps it).
+  consoleMs: 45 * 1000, viewerGraceMs: 20 * 1000 };
 
 export function newCode(existing) {
   for (;;) {
@@ -34,11 +37,59 @@ export class Room {
     this.rev = 0;
     this.listeners = new Set();
     this.hits = []; // recent write times, for the rate limit
+    // who holds each player slot: one console (writes that slot's data) and one viewer on the site, so two people can't both be "player 1"
+    this.consoles = {};    // slot -> { id, t }
+    this.viewers = {};     // slot -> { id, open, t }
   }
-  snapshot() {
+  /** Each slot: is a console sharing it, is someone on the site viewing as it. */
+  seats(now = Date.now()) {
+    return Array.from({ length: LIMITS.slots }, (_, s) => ({ console: !!this.liveConsole(s, now), viewer: !!this.liveViewer(s, now) }));
+  }
+  liveConsole(slot, now = Date.now()) { const c = this.consoles[slot]; return c && now - c.t < LIMITS.consoleMs ? c : null; }
+  liveViewer(slot, now = Date.now()) { const v = this.viewers[slot]; return v && (v.open > 0 || now - v.t < LIMITS.viewerGraceMs) ? v : null; }
+  /** A console takes (or keeps) a player slot. Another live console there: 409. */
+  claim(slot, id, now = Date.now()) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= LIMITS.slots) throw new RoomError(400, 'slot must be 0-3');
+    id = String(id || '').slice(0, 40); if (!id) throw new RoomError(400, 'id is required');
+    const c = this.liveConsole(slot, now);
+    if (c && c.id !== id) throw new RoomError(409, `player ${slot + 1} is already sharing from another console in this room: pick another player number`);
+    // the same console moving to another slot gives up its old one
+    for (const [s, o] of Object.entries(this.consoles)) if (o.id === id && Number(s) !== slot) this.free(Number(s));
+    const fresh = !c; this.consoles[slot] = { id, t: now };
+    this.touch(now, fresh); return true;
+  }
+  /** A console left (or went quiet): its slot is free and the data it sent for that player is dropped. */
+  leave(id, now = Date.now()) {
+    let changed = false;
+    for (const [s, o] of Object.entries(this.consoles)) if (o.id === String(id || '')) { this.free(Number(s)); changed = true; }
+    this.touch(now, changed); return changed;
+  }
+  free(slot) { delete this.consoles[slot]; delete this.players[slot]; }
+  /** Someone on the site says which player they are. Another viewer there: 409. Returns a release function for when the stream closes. */
+  view(slot, id, now = Date.now()) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= LIMITS.slots) throw new RoomError(400, 'slot must be 0-3');
+    id = String(id || '').slice(0, 40); if (!id) throw new RoomError(400, 'viewer id is required');
+    const v = this.liveViewer(slot, now);
+    if (v && v.id !== id) throw new RoomError(409, `someone else in this room is already viewing as player ${slot + 1}`);
+    const fresh = !v;
+    this.viewers[slot] = { id, open: (v && v.id === id ? v.open : 0) + 1, t: now };
+    if (fresh) this.touch(now, true);
+    return () => { const w = this.viewers[slot]; if (w && w.id === id) { w.open = Math.max(0, w.open - 1); w.t = Date.now(); } };
+  }
+  /** May a viewer take this slot (a check before opening the stream)? */
+  canView(slot, id, now = Date.now()) { const v = this.liveViewer(slot, now); return !v || v.id === String(id || ''); }
+  /** Drop consoles that went quiet and viewers that left; tells everyone when the seats changed. */
+  sweepSeats(now = Date.now()) {
+    let changed = false;
+    for (const s of Object.keys(this.consoles)) if (!this.liveConsole(Number(s), now)) { this.free(Number(s)); changed = true; }
+    for (const s of Object.keys(this.viewers)) if (!this.liveViewer(Number(s), now)) { delete this.viewers[s]; changed = true; }
+    if (changed) { this.rev++; const msg = JSON.stringify(this.snapshot(now)); for (const l of this.listeners) l(msg); }
+    return changed;
+  }
+  snapshot(now = Date.now()) {
     const shared = {}; for (const [k, e] of Object.entries(this.shared)) shared[k] = e.v;
     const players = {}; for (const [s, e] of Object.entries(this.players)) players[s] = e.v;
-    return { code: this.code, rev: this.rev, shared, players, sources: Object.fromEntries(Object.entries(this.shared).map(([k, e]) => [k, e.src])) };
+    return { code: this.code, rev: this.rev, shared, players, seats: this.seats(now), sources: Object.fromEntries(Object.entries(this.shared).map(([k, e]) => [k, e.src])) };
   }
   keyOk(k) {
     const a = Buffer.from(String(k || '').toUpperCase()), b = Buffer.from(this.key);
@@ -63,8 +114,12 @@ export class Room {
     }
     this.touch(now, changed.length > 0); return changed;
   }
-  setPlayer(slot, value, t, now = Date.now()) {
+  setPlayer(slot, value, t, now = Date.now(), id = null) {
     if (!Number.isInteger(slot) || slot < 0 || slot >= LIMITS.slots) throw new RoomError(400, 'slot must be 0-3');
+    // only the console holding the slot writes it (an older console sends no id: it may write a slot nobody holds)
+    const c = this.liveConsole(slot, now);
+    if (c && c.id !== id) throw new RoomError(409, `player ${slot + 1} is already sharing from another console in this room: pick another player number`);
+    if (id) { if (c) c.t = now; else this.claim(slot, id, now); }
     const tt = Number.isFinite(t) ? Math.min(t, now + 60000) : now, cur = this.players[slot];
     if (cur && tt < cur.t) return false;
     this.players[slot] = { v: value, t: tt }; this.touch(now, true); return true;

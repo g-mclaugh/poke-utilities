@@ -2,6 +2,8 @@
   import MonBadge from './MonBadge.svelte';
   import LairMap from './LairMap.svelte';
   import ConsoleAdvice from './ConsoleAdvice.svelte';
+  import ShinyCheck from './ShinyCheck.svelte';
+  import { roster, feeders, playerInputs } from './roomInputs';
   import type { Advisor } from './advisor';
   import type { RoomSnapshot } from './room.svelte';
   import { lairFromRoom } from './lairStages';
@@ -22,19 +24,36 @@
   const fightNo = $derived(sh.fightNo ?? 0);
   const foe = $derived(mon(sh.foe));
   const hearts = $derived(sh.hearts ?? 4);
-  // each slot: who it is, what they play, how healthy. A slot with a console feeding it also has moves and PP (and so advice).
-  const team = $derived([0, 1, 2, 3].map((p) => {
-    const v = snap.players?.[String(p)];
-    const pm = mon(v?.me);
-    // the party bar is read by every console, so health shows even for a player nobody is capturing: take it from any console's slice
-    let bar: number | null = null;
-    for (const w of Object.values(snap.players ?? {})) { const e = w?.party?.[p]; if (e && e.hp != null) { bar = e.down ? 0 : e.hp; break; } }
-    const own = v?.hp != null && v.hpmax ? v.hp / v.hpmax : null;
-    const f = own ?? bar;
-    return { p, name: sh.names?.[p] ?? `Player ${p + 1}`, mon: pm, feeding: !!v?.me, hp: f == null ? ('full' as HpState) : hpState(f, 1), known: f != null, v };
+  // each slot: who it is, what they play, how healthy. Every console reads the whole party (names from the draft, Pokémon from the
+  // draft and swaps, the party HP bar), so a player with no console still shows; a slot with its own console also has moves and PP.
+  const seats = $derived(roster(snap));
+  const team = $derived(seats.map((x) => {
+    const v = x.feeding ? snap.players?.[String(x.slot)] : undefined;
+    return { p: x.slot, name: x.name ?? `Player ${x.slot + 1}`, mon: mon(x.mon), feeding: x.feeding, viewer: x.viewer, hp: x.hp == null ? ('full' as HpState) : hpState(x.hp, 1), known: x.hp != null, v };
   }));
+  // the console whose reads stand in for everyone without one (the lowest player number that is sharing)
+  const donor = $derived(feeders(snap)[0] ?? null);
+  // the route is the same for everyone: worked out for your seat, or (watching) for the first console's
+  const routeSlot = $derived(slot ?? donor);
+  let routeOut = $state<{ best?: number[] | null; chosen?: (number | null)[] | null; cur?: number | null }>({});
+  const canAdvise = $derived(slot != null && !!playerInputs(snap, slot));
+  // the end of the raid: everyone gets the normal / shiny comparison of what was caught
+  const endView = $derived.by(() => {
+    const ins = donor == null ? null : playerInputs(snap, donor);
+    const st = ins?.s; if (!st) return null;
+    const ph = st.phase && st.phase !== 'start' ? st.phase : st.screen;
+    const over = ph === 'end' || ph === 'lost' || sh.phase === 'end' || sh.phase === 'lost';
+    if (!over) return null;
+    const res = st.results ?? {}, foes = ins!.foes ?? {}, lost = ph === 'lost' || sh.phase === 'lost' || Object.values(res).some((r: any) => r?.state === 'lost');
+    const ids: string[] = [];
+    for (let n = 1; n <= 4; n++) {
+      const r = res[String(n)], id = foes[String(n)] ?? (n === 4 && sh.bosses?.length === 1 ? sh.bosses[0] : null);
+      if (id && (r ? r.state === 'won' || r.caught : !lost && n <= (st.fight_no || 0))) ids.push(id);
+    }
+    return { mons: ids.map((id) => mon(id)).filter((m): m is Mon => !!m), lost };
+  });
 
-  // what the console's advice code works out for the chosen player: the suggested route, and what each real teammate should do
+  // what the console's advice code works out for the chosen player: what each real teammate should do
   let adviceOut = $state<{ best?: number[] | null; chosen?: (number | null)[] | null; cur?: number | null; mates?: { name: string; mon?: string | null; label?: string | null; move?: string | null; tag?: string; why?: string }[] }>({});
   const haveMap = $derived(Array.isArray(sh.map) && sh.map.length >= 3);
 
@@ -70,7 +89,11 @@
     <section class="dm-card">
       <h3>Lair map</h3>
       {#if !haveMap}<p class="dm-note">Waiting for a console to read the map.</p>{:else}
-        <LairMap input={lairFromRoom(sh, slot != null && mine?.v?.view ? { best: adviceOut.best, chosen: adviceOut.chosen, cur: adviceOut.cur } : {})} />
+        <LairMap input={lairFromRoom(sh, routeSlot != null ? { best: routeOut.best, chosen: routeOut.chosen, cur: routeOut.cur } : {})} />
+      {/if}
+      {#if routeSlot != null}
+        <h3 style="margin-top:12px">Suggested route</h3>
+        <ConsoleAdvice {snap} slot={routeSlot} {advisor} mode="route" bind:out={routeOut} />
       {/if}
     </section>
 
@@ -84,7 +107,7 @@
 
       {#if slot != null}
         <h3 style="margin-top:14px">For player {slot + 1}{mine?.mon ? ` · ${mine.name}` : ''}</h3>
-        {#if mine?.v?.view}
+        {#if canAdvise}
           <ConsoleAdvice {snap} {slot} {advisor} bind:out={adviceOut} />
         {:else if advice}
           <div class="dm-banner go"><b class="big">{advice.headline}</b>{advice.dyn.text}</div>
@@ -93,7 +116,7 @@
           {/each}
           {#if advice.notes.length}<p class="dm-note">{advice.notes.join(' ')}</p>{/if}
         {:else if !mine?.feeding}
-          <p class="dm-note">Nobody is running the console for player {slot + 1}, so there is no move advice yet. Their health and Pokémon still show in the team.</p>
+          <p class="dm-note">No console in the room has read player {slot + 1}'s Pokémon yet. Advice starts once one has (the draft or a fight).</p>
         {:else}<p class="dm-note">Advice appears once a fight starts.</p>{/if}
       {/if}
     </section>
@@ -102,9 +125,9 @@
       <h3>Team</h3>
       {#each team as t (t.p)}
         <div class="mem" class:me={slot === t.p}>
-          <div class="dm-row" style="justify-content:space-between"><b>{t.name}</b><span class="dm-note">{t.feeding ? 'console' : t.mon ? '' : 'not seen'}</span></div>
+          <div class="dm-row" style="justify-content:space-between"><b>{t.name}</b><span class="dm-note">{t.feeding ? 'console' : t.mon ? 'no console' : 'not seen'}{t.viewer ? ' · on the site' : ''}</span></div>
           {#if t.mon}<MonBadge mon={t.mon} size={40} />{/if}
-          {#if slot != null && mine?.v?.view && t.p !== slot}
+          {#if canAdvise && t.p !== slot}
             {@const m = adviceOut.mates?.find((x) => x.name === t.name)}
             {#if m?.label}<p class="dm-note mate">→ {m.label}{#if m.tag} <span>· {m.tag}</span>{/if}</p>{:else if m?.why}<p class="dm-note mate">{m.why}</p>{/if}
           {/if}
@@ -113,6 +136,7 @@
       {/each}
     </section>
   </div>
+  {#if endView}<div style="margin-top:12px"><ShinyCheck mons={endView.mons} lostRun={endView.lost} room /></div>{/if}
 </div>
 
 <style>

@@ -13,5 +13,7 @@ export default defineConfig({
       prerender: { handleHttpError: 'warn' }
     })
   ],
+  // dev only: the Dynamax rooms service (server/rooms/server.mjs) behind the same /api/rooms path the live site's Caddy gives it
+  server: { proxy: { '/api/rooms': { target: process.env.ROOMS_URL || 'http://127.0.0.1:8780', changeOrigin: true } } },
   test: { include: ['src/**/*.test.ts'] }
 });

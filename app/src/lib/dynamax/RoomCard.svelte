@@ -1,14 +1,33 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  import type { RoomLink } from './room.svelte';
+  import type { RoomLink, RoomSnapshot } from './room.svelte';
+  import { roster, type Seat } from './roomInputs';
 
   let { link }: { link: RoomLink } = $props();
   let open = $state(false);
   let code = $state('');
   let slot = $state<string>('watch');
   const on = $derived(link.status !== 'off');
-  function join() { link.join(code, slot === 'watch' ? null : Number(slot)); if (link.code) { try { sessionStorage.setItem('dmax.room', JSON.stringify({ code: link.code, slot })); } catch { /* private mode */ } } }
+  async function join() {
+    const p = link.join(code, slot === 'watch' ? null : Number(slot));
+    if (link.code) { try { sessionStorage.setItem('dmax.room', JSON.stringify({ code: link.code, slot })); } catch { /* private mode */ } }
+    await p;
+    if (!link.code) { try { sessionStorage.removeItem('dmax.room'); } catch { /* ignore */ } }
+  }
+  // before joining: who is in the room, so you can pick yourself by name and see which players are taken
+  let peek = $state<Seat[] | null>(null);
+  $effect(() => {
+    const c = code.trim().toUpperCase();
+    if (!open || on || !/^[A-Z0-9]{5}$/.test(c)) { peek = null; return; }
+    let gone = false;
+    fetch(`/api/rooms/${c}`).then((r) => (r.ok ? r.json() : null)).then((s: RoomSnapshot | null) => { if (!gone) peek = s ? roster(s) : null; }).catch(() => { if (!gone) peek = null; });
+    return () => { gone = true; };
+  });
+  const label = (n: number) => {
+    const p = peek?.[n];
+    return `I am player ${n + 1}${p?.name ? ` · ${p.name}` : ''}${p?.viewer ? ' (taken)' : p?.feeding ? ' (console)' : ''}`;
+  };
   function leave() { link.leave(); try { sessionStorage.removeItem('dmax.room'); } catch { /* ignore */ } }
   onMount(() => {
     // a shared link (?room=ABCDE) or the room this tab was in before a refresh
@@ -37,7 +56,7 @@
       <input bind:value={code} maxlength="5" placeholder="CODE" aria-label="Room code" autocapitalize="characters" style="width:7em;font:inherit;letter-spacing:.2em;text-transform:uppercase" />
       <select bind:value={slot} aria-label="Which player are you">
         <option value="watch">Just watching</option>
-        {#each [0, 1, 2, 3] as n}<option value={String(n)}>I am player {n + 1}</option>{/each}
+        {#each [0, 1, 2, 3] as n}<option value={String(n)} disabled={!!peek?.[n]?.viewer}>{label(n)}</option>{/each}
       </select>
       <button type="button" class="dm-btn sm" onclick={join}>Join</button>
     </div>

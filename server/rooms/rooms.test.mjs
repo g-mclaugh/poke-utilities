@@ -74,3 +74,57 @@ test('keys are 8 long; wrong guesses are limited apart from the real console, wh
   assert.equal((await post(`/api/rooms/${code}/shared`, { key, patch: { a: 1 } }, { 'x-forwarded-for': '1.2.3.4' }))[0], 200); // the real console is fine
   server.close(); server.closeAllConnections?.();
 });
+
+test('one console per player slot; leaving or going quiet frees it and drops its data', () => {
+  const r = new Room('AAAAA', 0);
+  assert.equal(r.claim(0, 'c1', 1000), true);
+  assert.throws(() => r.claim(0, 'c2', 2000), (e) => e.status === 409);
+  assert.throws(() => r.setPlayer(0, { me: 'x' }, 2000, 2000, 'c2'), (e) => e.status === 409);
+  assert.throws(() => r.setPlayer(0, { me: 'x' }, 2000, 2000, null), (e) => e.status === 409);   // an old console (no id) can't write a held slot
+  assert.equal(r.setPlayer(0, { me: 'a' }, 2000, 2000, 'c1'), true);
+  assert.equal(r.claim(1, 'c2', 2000), true);
+  assert.deepEqual(r.seats(2000).map((s) => s.console), [true, true, false, false]);
+  r.setPlayer(1, { me: 'b' }, 2000, 2000, 'c2');
+  assert.equal(r.leave('c2', 3000), true);
+  assert.equal(r.snapshot(3000).players['1'], undefined);
+  assert.equal(r.claim(1, 'c3', 3000), true);       // free again
+  // c1 stops writing: after LIMITS.consoleMs its slot and data go
+  assert.equal(r.sweepSeats(2000 + LIMITS.consoleMs + 1), true);
+  assert.equal(r.snapshot(2000 + LIMITS.consoleMs + 1).players['0'], undefined);
+  assert.equal(r.claim(0, 'c4', 2000 + LIMITS.consoleMs + 2), true);
+});
+test('a console moving to another slot gives up its old one', () => {
+  const r = new Room('AAAAA', 0);
+  r.claim(0, 'c1', 10); r.setPlayer(0, { me: 'a' }, 10, 10, 'c1');
+  r.claim(2, 'c1', 20);
+  assert.deepEqual(r.seats(20).map((s) => s.console), [false, false, true, false]);
+  assert.equal(r.snapshot(20).players['0'], undefined);
+});
+test('one site viewer per player slot, kept through a reload', () => {
+  const r = new Room('AAAAA', 0);
+  const rel = r.view(1, 'v1', 100);
+  assert.throws(() => r.view(1, 'v2', 200), (e) => e.status === 409);
+  assert.equal(r.canView(1, 'v1', 200), true); assert.equal(r.canView(1, 'v2', 200), false);
+  rel();
+  const t = Date.now();
+  assert.equal(r.canView(1, 'v2', t + 1000), false);                       // grace: the same tab may come back
+  assert.equal(r.canView(1, 'v2', t + LIMITS.viewerGraceMs + 1), true);
+  assert.equal(r.seats(t + 1000)[1].viewer, true);
+});
+test('server: claim conflict is a 409, leave drops the player', async () => {
+  const rooms = new Rooms(), srv = makeServer(rooms);
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${srv.address().port}/api/rooms`;
+  try {
+    const { code, key } = await (await fetch(base, { method: 'POST' })).json();
+    const post = (p, b) => fetch(`${base}/${code}/${p}`, { method: 'POST', body: JSON.stringify({ key, ...b }) });
+    assert.equal((await post('claim', { slot: 0, id: 'a' })).status, 200);
+    assert.equal((await post('claim', { slot: 0, id: 'b' })).status, 409);
+    assert.equal((await post('player/0', { t: 1, value: { me: 'x' }, id: 'b' })).status, 409);
+    assert.equal((await post('player/0', { t: 1, value: { me: 'x' }, id: 'a' })).status, 200);
+    assert.equal((await post('leave', { id: 'a' })).status, 200);
+    const snap = await (await fetch(`${base}/${code}`)).json();
+    assert.equal(snap.players['0'], undefined); assert.equal(snap.seats[0].console, false);
+    assert.equal((await fetch(`${base}/${code}/seat?slot=2&viewer=v1`)).status, 200);
+  } finally { srv.close(); }
+});

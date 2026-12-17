@@ -11,7 +11,8 @@
    * "Right now" for one player of a room, from the console page's own advice code (core/logic.js) run on that player's console state:
    * the same draft pick, move scores, Dynamax call, swap, path, backpacker and scientist advice the console shows, read-only.
    */
-  let { snap, slot, advisor, out = $bindable({}) }: { snap: RoomSnapshot; slot: number; advisor: Advisor; out?: { best?: number[] | null; chosen?: (number | null)[] | null; cur?: number | null; mates?: any[] } } = $props();
+  // mode 'route': only the suggested route (under the map, for everyone in the room, watchers included); 'now': the screen that is up
+  let { snap, slot, advisor, mode = 'now', out = $bindable({}) }: { snap: RoomSnapshot; slot: number; advisor: Advisor; mode?: 'now' | 'route'; out?: { best?: number[] | null; chosen?: (number | null)[] | null; cur?: number | null; mates?: any[] } } = $props();
 
   const L = makeConsoleLogic();
   const data = $derived(advisor.d);
@@ -26,17 +27,20 @@
   const scr = $derived.by(() => { const s = inp?.s; return !s ? '' : s.phase && s.phase !== 'start' ? s.phase : s.screen; });
   // the console plans the route on every refresh, and its swap and trade advice is judged against that route: do the same
   const route = $derived(inp ? guard(() => L.compute(inp.s, inp.ctl, data, inp.foes)) : null);
-  const team = $derived(inp ? (dep(route), guard(() => L.computeTeam(inp.s, inp.ctl, data, inp.foes, inp.memo))) : null);
+  const now = $derived(mode === 'now');
+  const team = $derived(inp && now ? (dep(route), guard(() => L.computeTeam(inp.s, inp.ctl, data, inp.foes, inp.memo))) : null);
   $effect(() => {
     const r = route;
     out = { best: r?.ok && r.source === 'map' ? r.path : null, chosen: r?.ok && r.source === 'map' ? r.chosen ?? null : null, cur: r?.ok && r.source === 'map' ? r.row : null, mates: team?.mates ?? [] };
   });
-  const fight = $derived(inp && scr === 'battle' ? (dep(route), guard(() => L.computeFight(inp.s, inp.ctl, data, inp.memo))) : null);
-  const pick = $derived(inp && scr === 'pick' ? guard(() => L.computePick(inp.s, inp.ctl, data, inp.memo)) : null);
+  const fight = $derived(inp && now && scr === 'battle' ? (dep(route), guard(() => L.computeFight(inp.s, inp.ctl, data, inp.memo))) : null);
+  const pick = $derived(inp && now && scr === 'pick' ? guard(() => L.computePick(inp.s, inp.ctl, data, inp.memo)) : null);
   const f2 = $derived.by(() => { const o = { ...(inp?.foes ?? {}) }; const s = inp?.s; if (s?.swap?.new) o[String(s.fight_no || 0)] = s.swap.new; return o; });
-  const swap = $derived(inp && (scr === 'swap' || scr === 'catch') ? (dep(route), guard(() => L.computeSwap(inp.s, inp.ctl, data, f2))) : null);
-  const items = $derived(inp && scr === 'items' && inp.s.encounter?.offer ? (dep(route), guard(() => L.computeItems({ ...inp.s, encounter: { offer: inp.s.encounter.offer.filter(Boolean) } }, inp.ctl, data, inp.memo))) : null);
-  const sci = $derived(inp && scr === 'scientist' ? (dep(route), guard(() => L.computeScientist(inp.s, inp.ctl, data))) : null);
+  const swap = $derived(inp && now && (scr === 'swap' || scr === 'catch') ? (dep(route), guard(() => L.computeSwap(inp.s, inp.ctl, data, f2))) : null);
+  // a player with no console: which 5 items they were offered is not known, so the whole pool is ranked for their Pokémon
+  const items = $derived(inp && now && scr === 'items' && (inp.derived || inp.s.encounter?.offer) ? (dep(route), guard(() => L.computeItems(inp.derived ? inp.s : { ...inp.s, encounter: { offer: inp.s.encounter.offer.filter(Boolean) } }, inp.ctl, data, inp.memo))) : null);
+  const sci = $derived(inp && now && scr === 'scientist' ? (dep(route), guard(() => L.computeScientist(inp.s, inp.ctl, data))) : null);
+  const fromName = $derived(inp?.derived ? (snap.players?.[String(inp.from)]?.name || `player ${inp.from + 1}`) : '');
   const ranks = (id: string) => (inp ? guard(() => L.ranksOf(inp.s, inp.ctl, id)) : null);
   const grade = (p: number | null | undefined) => (p == null ? '' : p >= 90 ? 'Excellent' : p >= 75 ? 'Great' : p >= 55 ? 'Good' : p >= 35 ? 'Fair' : 'Weak');
 
@@ -80,12 +84,45 @@
     <div class="rl"><span>in general</span><b class="g{grade(r.general).toLowerCase()}">{grade(r.general)}</b><i>{standing(r.general)}</i></div>
   {/if}
 {/snippet}
+{#snippet routeCards(head: boolean)}
+  {#if route?.ok && route.source === 'map'}
+    {@const o = route.stages?.[route.row]?.[route.path[route.row]]}
+    {#if head}<div class="dm-row"><div class="hero">Take the {o ? (o.guess || (o.type ? o.type.toUpperCase() : 'UNREAD')) : '?'} path</div>{#if o?.type}<TypeChip t={o.type} icon />{/if}</div>{/if}
+    <p class="dm-note">{route.consoleRoute ? 'The route the console shows, from here' : 'Best route from here'}</p>
+    <div class="cards">
+          {#each [route.row, route.row + 1, route.row + 2, 3].filter((f, i, a) => f <= 3 && a.indexOf(f) === i) as f (f)}
+            {@const oo = f < 3 && route.stages[f] ? route.stages[f][route.path[f]] : null}
+            {@const si = (route.stepInfo || {})[f]}
+            {@const bossId = (inp!.s.bosses || []).length > 1 ? null : (inp!.s.bosses || [])[0] || inp!.ctl.boss}
+            {@const gm = oo?.guess ? [...data.rentals, ...data.bosses].find((m) => displayName(m).toLowerCase() === oo.guess.toLowerCase() || m.name.toLowerCase() === oo.guess.toLowerCase()) : null}
+            <div class="card" class:best={f === route.row}>
+              <b class="rk">{f === 3 ? 'BOSS' : 'FIGHT ' + (f + 1)}{#if si}<small>team {si.strength}</small>{/if}</b>
+              {#if f === 3}{#if mon(bossId)}<MonBadge mon={mon(bossId)!} size={40} />{:else}<span class="dm-note">mystery boss ({(inp!.s.bosses || []).length} possible)</span>{/if}
+              {:else if gm}<MonBadge mon={gm} size={40} />
+              {:else}{#if oo?.type}<TypeChip t={oo.type} icon />{/if}<span class="dm-note">species unknown</span>{/if}
+            </div>
+          {/each}
+        </div>
+        {#if route.routeWhy?.length}<p class="dm-note"><b>Why:</b> {route.routeWhy.join(' · ')}</p>{/if}
+        {#if route.bossNote}<p class="dm-note">{route.bossNote}</p>{/if}
+      {:else if route?.ok && route.source === 'types'}
+        {@const mx = Math.max(1, ...route.ranks.map((x: any) => x.score))}
+        <div class="hero">Take the {route.ranks[0].type.toUpperCase()} path</div>
+        {#each route.ranks as x, i (x.type)}
+          <div class="row" class:best={i === 0}><div><TypeChip t={x.type} icon /></div><div class="bar"><i style="width:{x.score / mx * 100}%"></i></div><div class="sc">{Math.round(x.score)}</div></div>
+        {/each}
+        <p class="dm-note">{route.why}</p>
+      {:else}{@render wait(route ? route.why : 'Reading the map…')}{/if}
+{/snippet}
 {#snippet wait(why: string)}<p class="dm-note">{why || 'Waiting…'}</p>{/snippet}
 
 <div class="ca">
   {#if !inp}
-    <p class="dm-note">Player {slot + 1}'s console has not sent its state yet. It sends one every couple of seconds while it runs.</p>
+    <p class="dm-note">{mode === 'route' ? 'The route appears once a console in the room has read the map.' : `No console in the room has sent its state yet (or player ${slot + 1} is not known). A console sends one every couple of seconds while it runs.`}</p>
+  {:else if mode === 'route'}
+    {@render routeCards(false)}
   {:else}
+    {#if inp.derived}<p class="dm-note derived">Player {slot + 1} has no console sharing: this advice uses {fromName}'s console reads. Your own PP and Dynamax energy aren't visible, so it assumes full PP.</p>{/if}
     <div class="tg"><span class="dm-pill">{tag || 'Waiting for a screen'}</span></div>
 
     {#if scr === 'pick'}
@@ -151,8 +188,11 @@
     {:else if scr === 'items' && items}
       {#if items.ok}
         {@const mx = Math.max(1, ...items.rows.map((r: any) => r.gain))}
-        <div class="hero">{items.best ? `Take ${items.best}` : 'Quit: nothing beats yours'}</div>
-        {#each items.rows as r (r.item)}
+        {#if items.all}
+          <div class="hero">Take the highest one offered</div>
+          <p class="dm-note">Your 5 items aren't visible, so here is every item ranked for your Pokémon: take the highest of yours, or quit if none is on the list.</p>
+        {:else}<div class="hero">{items.best ? `Take ${items.best}` : 'Quit: nothing beats yours'}</div>{/if}
+        {#each items.all ? items.rows.filter((r: any) => r.gain >= 1).slice(0, 10) : items.rows as r (r.item)}
           <div class="row" class:best={r.item === items.best}>
             <div><div class="n">{r.item}</div><div class="dm-note">{r.text || ''}</div></div>
             <div class="bar"><i style="width:{Math.max(0, r.gain / mx * 100)}%"></i></div>
@@ -174,36 +214,10 @@
       {:else}{@render wait(sci?.why)}{/if}
 
     {:else if scr === 'route'}
-      {#if route?.ok && route.source === 'map'}
-        {@const o = route.stages?.[route.row]?.[route.path[route.row]]}
-        <div class="dm-row"><div class="hero">Take the {o ? (o.guess || (o.type ? o.type.toUpperCase() : 'UNREAD')) : '?'} path</div>{#if o?.type}<TypeChip t={o.type} icon />{/if}</div>
-        <p class="dm-note">Best route from here</p>
-        <div class="cards">
-          {#each [route.row, route.row + 1, route.row + 2, 3].filter((f, i, a) => f <= 3 && a.indexOf(f) === i) as f (f)}
-            {@const oo = f < 3 && route.stages[f] ? route.stages[f][route.path[f]] : null}
-            {@const si = (route.stepInfo || {})[f]}
-            {@const bossId = (inp.s.bosses || []).length > 1 ? null : (inp.s.bosses || [])[0] || inp.ctl.boss}
-            {@const gm = oo?.guess ? [...data.rentals, ...data.bosses].find((m) => displayName(m).toLowerCase() === oo.guess.toLowerCase() || m.name.toLowerCase() === oo.guess.toLowerCase()) : null}
-            <div class="card" class:best={f === route.row}>
-              <b class="rk">{f === 3 ? 'BOSS' : 'FIGHT ' + (f + 1)}{#if si}<small>team {si.strength}</small>{/if}</b>
-              {#if f === 3}{#if mon(bossId)}<MonBadge mon={mon(bossId)!} size={40} />{:else}<span class="dm-note">mystery boss ({(inp.s.bosses || []).length} possible)</span>{/if}
-              {:else if gm}<MonBadge mon={gm} size={40} />
-              {:else}{#if oo?.type}<TypeChip t={oo.type} icon />{/if}<span class="dm-note">species unknown</span>{/if}
-            </div>
-          {/each}
-        </div>
-        {#if route.routeWhy?.length}<p class="dm-note"><b>Why:</b> {route.routeWhy.join(' · ')}</p>{/if}
-        {#if route.bossNote}<p class="dm-note">{route.bossNote}</p>{/if}
-      {:else if route?.ok && route.source === 'types'}
-        {@const mx = Math.max(1, ...route.ranks.map((x: any) => x.score))}
-        <div class="hero">Take the {route.ranks[0].type.toUpperCase()} path</div>
-        {#each route.ranks as x, i (x.type)}
-          <div class="row" class:best={i === 0}><div><TypeChip t={x.type} icon /></div><div class="bar"><i style="width:{x.score / mx * 100}%"></i></div><div class="sc">{Math.round(x.score)}</div></div>
-        {/each}
-        <p class="dm-note">{route.why}</p>
-      {:else}{@render wait(route ? route.why : 'Reading the map…')}{/if}
+      {@render routeCards(true)}
 
     {:else if scr === 'lost'}
+
       <div class="hero">Blown out of the den</div><p class="dm-note">in {inp.s.fight_no >= 4 ? 'the boss fight' : 'fight ' + inp.s.fight_no}. Keep one of the Pokémon you caught.</p>
     {:else if scr === 'end'}
       <div class="hero">{inp.s.results?.['4']?.state === 'won' ? 'Boss caught!' : 'Choose one to keep'}</div>
@@ -236,4 +250,5 @@
   .sc { text-align: right; font-weight: 700; font-size: 14px; } .sc small { display: block; font-size: 9px; font-weight: 600; color: var(--mut); text-transform: uppercase; }
   .verdict { font-size: 13px; padding: 4px 8px; border-radius: 8px; background: var(--panel2); white-space: nowrap; }
   .bad { color: #ff8a8a; font-weight: 700; }
+  .derived { border-left: 3px solid var(--acc); padding-left: 8px; margin: 0 0 8px; }
 </style>

@@ -14,7 +14,20 @@ export interface RoomSnapshot {
     names?: (string | null)[]; foe?: string | null; foeHp?: number | null; turn?: number; weather?: string | null; terrain?: string | null; foeStatus?: string | null;
     phase?: string;
   };
-  players: Record<string, { me?: string | null; hp?: number | null; hpmax?: number | null; moves?: { name?: string; pp?: number | null; max?: number | null }[] | null; party?: ({ hp?: number | null; down?: boolean } | null)[] | null; dyn?: { ready?: boolean; me_active?: boolean; turn?: number | null } | null; view?: PlayerView } | undefined>;
+  players: Record<string, { me?: string | null; hp?: number | null; hpmax?: number | null; moves?: { name?: string; pp?: number | null; max?: number | null }[] | null; party?: ({ hp?: number | null; down?: boolean } | null)[] | null; dyn?: { ready?: boolean; me_active?: boolean; turn?: number | null } | null;
+    /** this console's player, the party as it sees it (itself first), and who has which Pokémon */
+    name?: string | null; names?: string[] | null; picks?: Record<string, string> | null; view?: PlayerView } | undefined>;
+  /** per slot: a console is sharing it, someone on the site is viewing as it (rooms service, Dec 16) */
+  seats?: { console: boolean; viewer: boolean }[];
+}
+
+/** This browser, for the room's seats: the same id after a reload keeps your player slot. */
+export function viewerId(): string {
+  try {
+    let v = localStorage.getItem('dmax.viewer');
+    if (!v) { v = Math.random().toString(36).slice(2, 12); localStorage.setItem('dmax.viewer', v); }
+    return v;
+  } catch { return 'anon' + Math.random().toString(36).slice(2, 8); }
 }
 
 const hpState = (hp?: number | null, max?: number | null): HpState => {
@@ -74,19 +87,31 @@ export class RoomLink {
   snap = $state.raw<RoomSnapshot | null>(null);
   private es: EventSource | null = null;
   constructor(private base = '') {}
-  join(code: string, slot: number | null) {
+  async join(code: string, slot: number | null) {
     this.leave();
     this.code = code.trim().toUpperCase(); this.slot = slot; this.error = '';
     if (!/^[A-Z0-9]{5}$/.test(this.code)) { this.error = 'A room code is 5 letters and numbers.'; this.code = ''; return; }
     this.status = 'connecting';
-    const es = new EventSource(`${this.base}/api/rooms/${this.code}/events`);
+    // one person per player: ask first, so a taken slot says so instead of failing as a dropped connection
+    const vid = viewerId(), q = slot == null ? '' : `?slot=${slot}&viewer=${encodeURIComponent(vid)}`;
+    if (slot != null) {
+      try {
+        const r = await fetch(`${this.base}/api/rooms/${this.code}/seat${q}`);
+        if (r.status === 409 || r.status === 404) { const why = (await r.json().catch(() => ({}))).error; this.leave(); this.error = r.status === 404 ? 'That room does not exist (rooms close after 4 idle hours).' : `${why || 'That player is taken'}. Pick another player, or Just watching.`; return; }
+      } catch { /* offline: the stream retries */ }
+      if (this.status !== 'connecting') return;   // left while asking
+    }
+    const es = new EventSource(`${this.base}/api/rooms/${this.code}/events${q}`);
     this.es = es;
     es.onopen = () => { this.status = 'live'; };
     es.onmessage = (e) => { this.status = 'live'; try { this.snap = JSON.parse(e.data); } catch { /* a bad update is skipped */ } };
     es.onerror = async () => {
       // EventSource retries by itself, but a room that is gone (expired) answers 404 and then never works: say so
       this.status = 'lost';
-      try { const r = await fetch(`${this.base}/api/rooms/${this.code}`); if (r.status === 404) { this.error = 'That room does not exist (rooms close after 4 idle hours).'; es.close(); } } catch { /* offline: keep retrying */ }
+      try {
+        const r = await fetch(`${this.base}/api/rooms/${this.code}`); if (r.status === 404) { this.error = 'That room does not exist (rooms close after 4 idle hours).'; es.close(); return; }
+        if (slot != null) { const c = await fetch(`${this.base}/api/rooms/${this.code}/seat${q}`); if (c.status === 409) { this.error = 'Someone else took your player slot while you were away. Leave and join as another player.'; es.close(); } }
+      } catch { /* offline: keep retrying */ }
     };
   }
   leave() { this.es?.close(); this.es = null; this.status = 'off'; this.code = ''; this.error = ''; this.snap = null; }
