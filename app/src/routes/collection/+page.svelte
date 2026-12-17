@@ -11,6 +11,9 @@
   import MonEditor from '#lib/collection/MonEditor.svelte';
   import { toast } from '#lib/toast';
   import { norm } from '#lib/types';
+  import { loadRoster } from '#lib/dex/roster';
+  import { needsGender, rosterSlots } from '#lib/dex/fill';
+  import { onMount } from 'svelte';
 
   let q = $state('');
   let sort = $state<'recent' | 'dex' | 'name'>('dex');
@@ -20,6 +23,11 @@
   const linkGame = normalizeGame(page.url.searchParams.get('game'));
   let gameF = $state(GAMES.includes(linkGame) ? linkGame : '');
   let locF = $state('');
+  // "/collection?gender=missing" (from the dimorphic dex): Pokémon whose male and female have separate dex slots, saved without a gender
+  let noGenF = $state(page.url.searchParams.get('gender') === 'missing');
+  let dimo = $state<{ idx: Map<string, string>; keys: Set<string> } | null>(null);
+  onMount(() => { loadRoster().then((r) => (dimo = { idx: rosterSlots(r).idx, keys: new Set(r.map((x) => x.k)) })).catch(() => {}); });
+  const lacksGender = (m: Mon) => !!dimo && needsGender(dimo.idx, dimo.keys, m);
   let kindF = $state<'' | 'shiny' | 'reg'>('');
   let editing = $state<Mon | null>(null);
   let clearing = $state(false);
@@ -32,12 +40,12 @@
 
   const SYM = { M: '♂', F: '♀', N: '' } as const;
   const where = (m: Mon) => (!m.location || m.location === HOME ? HOME : m.location);
-  const filtersOn = $derived([q, gameF, locF, kindF].filter(Boolean).length + (favOnly ? 1 : 0));
-  function clearFilters() { q = ''; gameF = ''; locF = ''; kindF = ''; favOnly = false; }
+  const filtersOn = $derived([q, gameF, locF, kindF].filter(Boolean).length + (favOnly ? 1 : 0) + (noGenF ? 1 : 0));
+  function clearFilters() { q = ''; gameF = ''; locF = ''; kindF = ''; favOnly = false; noGenF = false; }
 
   const shown = $derived.by(() => {
     const v = norm(q);
-    const l = $collection.filter((m) => (!favOnly || m.fav) && (!gameF || normalizeGame(m.game) === gameF) && (!locF || (locF === HOME ? locationGame(m.location ?? '') === 'home' : (m.location ?? '') === locF)) && (!kindF || (kindF === 'shiny') === (m.shiny !== false)) && (!v || norm(m.nickname + ' ' + m.species + ' ' + m.notes + ' ' + (m.tag ?? '') + ' ' + (m.mark ?? '') + ' ' + (m.ot ?? '') + ' ' + (m.ribbons ?? []).join(' ') + ' ' + (m.nature ?? '') + ' ' + (m.ability ?? '') + ' ' + (m.moves ?? []).join(' ')).includes(v)));
+    const l = $collection.filter((m) => (!favOnly || m.fav) && (!noGenF || lacksGender(m)) && (!gameF || normalizeGame(m.game) === gameF) && (!locF || (locF === HOME ? locationGame(m.location ?? '') === 'home' : (m.location ?? '') === locF)) && (!kindF || (kindF === 'shiny') === (m.shiny !== false)) && (!v || norm(m.nickname + ' ' + m.species + ' ' + m.notes + ' ' + (m.tag ?? '') + ' ' + (m.mark ?? '') + ' ' + (m.ot ?? '') + ' ' + (m.ribbons ?? []).join(' ') + ' ' + (m.nature ?? '') + ' ' + (m.ability ?? '') + ' ' + (m.moves ?? []).join(' ')).includes(v)));
     return [...l].sort((a, b) => (sort === 'dex' ? a.dex - b.dex || b.added - a.added : sort === 'name' ? (a.nickname || a.species).localeCompare(b.nickname || b.species) : b.added - a.added));
   });
   const groups = $derived.by(() => {
@@ -154,6 +162,9 @@
     <button class="pill" class:on={selecting} onclick={toggleSel} disabled={!$collection.length} aria-pressed={selecting}>Select</button>
     <button class="pill" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="Settings and backup">⚙</button>
   </div>
+  {#if noGenF}
+    <p class="nogen" role="status">Showing Pokémon whose male and female have separate slots in the Dimorphic Living Form Dex but have no gender set, so that dex cannot place them. Open one and pick ♂ or ♀. <button class="pill" onclick={() => (noGenF = false)}>Show all</button></p>
+  {/if}
   {#if more}
     <div class="panel">
       <label>Sort<select bind:value={sort}><option value="dex">Dex number</option><option value="recent">Newest first</option><option value="name">Name</option></select></label>
@@ -290,4 +301,5 @@
   small { color: var(--mut); }
   @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .find { flex: 1 1 100%; } .addbtn { width: 100%; } }
   @media (prefers-reduced-motion: reduce) { .mon { transition: none; } .mon:hover { transform: none; } }
+  .nogen { font-size: 13px; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #ffc83d 14%, var(--panel)); }
 </style>

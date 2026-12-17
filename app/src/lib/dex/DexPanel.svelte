@@ -1,7 +1,7 @@
 <script lang="ts">
   import DexSprite from './DexSprite.svelte';
   import { GAMES, TCOL, gameLabel, typeInk, type Entry } from './model';
-  import { locOk } from './fill';
+  import { locOk, slotKeys } from './fill';
   import { asset } from '#lib/config';
   import { HOME, type Mon } from '#lib/collection/types';
   import type { Dex } from './dex.svelte';
@@ -11,7 +11,7 @@
   const nav = $derived(dex.filtered);
   const ix = $derived(e ? nav.indexOf(e) : -1);
   const m = $derived(dex.model);
-  const keys = $derived(e ? (e.master ? [e.key] : [e.key, e.key + '-f']) : []);
+  const keys = $derived(e ? slotKeys(e.key, e.master) : []);
   const A = $derived(dex.assignment.by[dex.scope] ?? {});
   const pins = $derived(dex.pins[dex.scope] ?? {});
   const split = $derived.by(() => {

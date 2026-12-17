@@ -1,6 +1,7 @@
 <script lang="ts">
   import { VIEWS, VIEW_ORDER } from './model';
   import type { Dex } from './dex.svelte';
+  import { resolve } from '$app/paths';
   let { dex }: { dex: Dex } = $props();
   const fmt = (n: number) => n.toLocaleString('en-US');
   const strip = (s: string) => (dex.kind === 'reg' ? s.replace(/^Shiny /, '') : s);
@@ -18,6 +19,10 @@
   {/each}
 </div>
 <p class="vdesc">{VIEWS.find((v) => v.id === dex.view)!.desc}</p>
+{#if dex.view === 'lf' && dex.noGender.length}
+  {@const n = dex.noGender.length}
+  <p class="nog" role="status">{n} Pokémon in your collection {n === 1 ? 'has' : 'have'} no gender set, so {n === 1 ? 'it fills' : 'they fill'} neither {n === 1 ? 'its' : 'their'} ♂ nor ♀ slot here (the other dexes still count {n === 1 ? 'it' : 'them'}). <a href={resolve('/collection', {}) + '?gender=missing'}>Set {n === 1 ? 'its' : 'their'} gender in My collection →</a></p>
+{/if}
 
 <style>
   .views { position: sticky; top: var(--topbar-h, 52px); z-index: 20; display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; margin: 0 0 4px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); scrollbar-width: thin; }
@@ -32,4 +37,5 @@
   .vt[aria-selected='true'] .m { background: rgba(255,255,255,.25); }
   @media (max-width: 800px) { .views { position: static; } }
   .vdesc { color: var(--mut); font-size: 13px; margin: 2px 0 12px; }
+  .nog { font-size: 13px; margin: -4px 0 12px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--gold, #ffc83d) 14%, var(--panel)); }
 </style>

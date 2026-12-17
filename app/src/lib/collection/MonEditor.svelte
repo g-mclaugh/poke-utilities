@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Sprite from '#lib/components/Sprite.svelte';
   import { loadJSON } from '#lib/data';
   import { loadRoster } from '#lib/dex/roster';
@@ -16,7 +17,13 @@
   import { norm } from '#lib/types';
 
   /** The one add / edit form for a collection entry, used by My collection and by My dex. */
-  let { mon = $bindable(), onsave, onsaveadd, onclose }: { mon: Mon; onsave: (m: Mon) => void; onsaveadd?: (m: Mon) => void; onclose: () => void } = $props();
+  /** `lockGender`: opened for a slot of the dimorphic dex, whose male and female slots are separate, so the slot decides the gender. */
+  let { mon = $bindable(), onsave, onsaveadd, onclose, lockGender }: { mon: Mon; onsave: (m: Mon) => void; onsaveadd?: (m: Mon) => void; onclose: () => void; lockGender?: 'M' | 'F' } = $props();
+  // the lock belongs to the slot's species: picking another Pokémon with "change" lifts it
+  const lockFor = untrack(() => (lockGender ? { dex: mon.dex, form: mon.form ?? '' } : null));
+  const locked = $derived(lockGender && lockFor && mon.dex === lockFor.dex && (mon.form ?? '') === lockFor.form ? lockGender : null);
+  $effect(() => { if (locked && mon.gender !== locked) mon.gender = locked; });
+  const keep = (m: Mon): Mon => (locked ? { ...m, gender: locked } : m);
 
   let roster = $state<RosterRow[]>([]);
   let gtable = $state<Record<string, string>>({});
@@ -70,6 +77,8 @@
         <div class="fld">Gender
           {#if rule === 'N'}<small>Genderless, so only a name applies.</small>
           {:else if rule === 'F' || rule === 'M'}<small>{rule === 'F' ? 'Always female ♀' : 'Always male ♂'}</small>
+          {:else if locked}<div class="seg" title="Set by the dex slot"><button disabled class:on={locked === 'M'}>♂ Male</button><button disabled class:on={locked === 'F'}>♀ Female</button></div>
+            <small class="lockr">Set by the {locked === 'F' ? 'female' : 'male'} slot of the Dimorphic Living Form Dex: male and female look different, so each has its own slot.</small>
           {:else}<div class="seg"><button class:on={mon.gender === ''} onclick={() => (mon.gender = '')}>Not set</button><button class:on={mon.gender === 'M'} onclick={() => (mon.gender = 'M')}>♂ Male</button><button class:on={mon.gender === 'F'} onclick={() => (mon.gender = 'F')}>♀ Female</button></div>{/if}
         </div>
         <div class="two">
@@ -111,8 +120,8 @@
         {#if mon.id}<button class="chip danger" onclick={del}>Delete</button>{/if}
         <span style="flex:1"></span>
         <button class="chip" onclick={() => onclose()}>Cancel</button>
-        {#if !mon.id && onsaveadd}<button class="chip" disabled={!mon.dex} onclick={() => mon.dex && onsaveadd(mon)} title="Save this one, then start another with the same game, place and ball">Save + add another</button>{/if}
-        <button class="chip prim" disabled={!mon.dex} onclick={() => mon.dex && onsave(mon)}>Save</button>
+        {#if !mon.id && onsaveadd}<button class="chip" disabled={!mon.dex} onclick={() => mon.dex && onsaveadd(keep(mon))} title="Save this one, then start another with the same game, place and ball">Save + add another</button>{/if}
+        <button class="chip prim" disabled={!mon.dex} onclick={() => mon.dex && onsave(keep(mon))}>Save</button>
       </div>
 </Dialog>
 
@@ -139,4 +148,6 @@
   .dup { color: var(--gold); }
   .prim { background: var(--line2); border-color: var(--acc); }
   .danger { color: var(--bad); }
+  .lockr { display: block; margin-top: 4px; color: var(--mut); }
+  .seg button:disabled { cursor: default; }
 </style>

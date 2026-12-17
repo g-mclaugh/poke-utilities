@@ -9,7 +9,7 @@ import {
   GAMES, REGIONS, VIEWS, VIEW_ORDER, avail, boxesFor, buildModel, gameLabel, gameShort, holderKey, keysOf, slotGender, stat, viewList,
   type DexData, type Entry, type Model, type SlotClass, type Status, type ViewId
 } from './model';
-import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, presetRules, setIds, slotKeyOf, type Assignment, type Pins, type Rules, type Where } from './fill';
+import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, needsGender, presetRules, rosterSlots, setIds, slotKeyOf, slotKeys, type Assignment, type Pins, type Rules, type Where } from './fill';
 import { addSnapshot, countCodes, describeStat, loadProgress, saveProgress, storageKeys, type Codes, type Progress } from './progress';
 
 const UI_KEY = 'shinydex.ui', PIN_KEY = 'shinydex.pins';
@@ -45,22 +45,15 @@ export class Dex {
   ready = $state(false);
 
   /* ----- derived ----- */
-  rosterIdx = $derived.by(() => {
-    const idx = new Map<string, string>(), rev = new Map<string, { d: number; f: string; n: string }>();
-    for (const r of this.roster) {
-      const f = /^\d+$/.test(r.f) ? r.f : r.f === '' ? '0' : null;
-      if (f === null) continue;
-      idx.set(`${r.d}:${f}`, r.k);
-      if (!rev.has(r.k)) rev.set(r.k, { d: r.d, f: f === '0' ? '' : f, n: r.n });
-    }
-    return { idx, rev };
-  });
+  rosterIdx = $derived(rosterSlots(this.roster));
   /** the slot key a collection entry would fill ('' when it matches no slot) */
   slotKeyFor = (m: Mon): string => {
     const model = this.model;
     if (!model) return '';
     return slotKeyOf(this.rosterIdx.idx, model.keys, m);
   };
+  /** collection entries of dimorphic species with no gender set: the dimorphic dex cannot place them */
+  noGender = $derived.by(() => { const model = this.model; return model ? this.log.filter((m) => needsGender(this.rosterIdx.idx, model.keys, m)) : []; });
   logByKey = $derived.by(() => {
     const o: Record<string, Mon[]> = {};
     for (const m of this.log) { const k = this.slotKeyFor(m); if (k) (o[k] ??= []).push(m); }
@@ -86,7 +79,7 @@ export class Dex {
 
   logFor(e: Entry): Mon[] {
     const A = this.assignment.by[this.scope] ?? {}, out: Mon[] = [];
-    for (const k of e.master ? [e.key] : [e.key, e.key + '-f']) if (A[k]) out.push(A[k]);
+    for (const k of slotKeys(e.key, e.master)) if (A[k]) out.push(A[k]);
     return out;
   }
   statusOf(e: Entry): Status {

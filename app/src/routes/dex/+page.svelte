@@ -24,6 +24,7 @@
   $effect(() => { document.title = title + ' · PokéUtilities'; });
 
   let adding = $state<Mon | null>(null);
+  let lock = $state<'M' | 'F' | undefined>(undefined);
   let rules = $state(false);
   let backup = $state(false);
   let share = $state(false);
@@ -32,6 +33,8 @@
     const d = dex.addDraft(e);
     if (!d) { toast('This Pokémon is still loading. Try again in a moment.'); return; }
     adding = newMonRemembered({ ...d, game: '', method: '', ball: '' });
+    // a slot of the dimorphic dex is for one gender only
+    lock = d.gender === 'M' || d.gender === 'F' ? d.gender : undefined;
   }
   function save(m: Mon) { saveMon(m); adding = null; toast(`Saved ${m.nickname || m.species}`); }
 </script>
@@ -54,7 +57,7 @@
 {#if rules}<DexRules {dex} onclose={() => (rules = false)} />{/if}
 {#if share && dex.model}<DexShare {dex} onclose={() => (share = false)} />{/if}
 {#if backup}<DexBackup {dex} onclose={() => (backup = false)} />{/if}
-{#if adding}<MonEditor bind:mon={adding} onsave={save} onclose={() => (adding = null)} />{/if}
+{#if adding}<MonEditor bind:mon={adding} lockGender={lock} onsave={save} onclose={() => (adding = null)} />{/if}
 
 <style>
   .dexpage { --teal: #2dd4bf; --evo: #b794ff; max-width: 1400px; margin: 0 auto; padding: 32px 16px 16px; }

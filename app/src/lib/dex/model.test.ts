@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { boxesFor, buildModel, avail, holderKey, keysOf, slotGender, stat, viewList, type DexData } from './model';
-import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, presetRules, setIds, slotKeyOf, type FillInput } from './fill';
+import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, needsGender, NO_GENDER, presetRules, rosterSlots, setIds, slotKeyOf, slotKeys, type FillInput } from './fill';
 import { blank, type Mon } from '../collection/types';
 
 const data = JSON.parse(readFileSync(new URL('../../../../data/dex_tracker.json', import.meta.url), 'utf8')) as DexData;
@@ -59,8 +59,33 @@ describe('dex model', () => {
     const mon = (gender: Mon['gender']) => ({ dex: row.d, form: '', gender });
     expect(slotKeyOf(idx, model.keys, mon('F'))).toBe(f.key);
     expect(slotKeyOf(idx, model.keys, mon('M'))).toBe(base);
-    expect(slotKeyOf(idx, model.keys, mon(''))).toBe(base); // saved without a gender: counted as before
+    // saved without a gender: neither slot of the dimorphic dex, only the hidden key the single-slot dexes read
+    expect(slotKeyOf(idx, model.keys, mon(''))).toBe(base + NO_GENDER);
+    expect(needsGender(idx, model.keys, mon(''))).toBe(true);
+    expect(needsGender(idx, model.keys, mon('M'))).toBe(false);
     expect(slotKeyOf(idx, model.keys, { dex: 99999, form: '', gender: 'M' })).toBe('');
+    // a species with one slot for both genders takes any gender, or none
+    const cIdx = new Map([['4:0', 'charmander']]);
+    expect(slotKeyOf(cIdx, model.keys, { dex: 4, form: '', gender: '' })).toBe('charmander');
+    expect(needsGender(cIdx, model.keys, { dex: 4, form: '', gender: '' })).toBe(false);
+  });
+  it('places a gender-less copy in the single-slot dexes but not in the dimorphic one', () => {
+    const f = model.views.lf.find((x) => x.key.endsWith('-f'))!, base = f.key.replace(/-f$/, '');
+    expect(keysOf(model, 'home').has(base + NO_GENDER)).toBe(true);
+    expect(keysOf(model, 'home').has('charmander' + NO_GENDER)).toBe(false);
+    const m: Mon = { ...blank(), id: 'u1', dex: roster.find((r) => r.k === base)!.d, species: base, added: 1 };
+    const A = computeAssign({ ids: ['home'], pins: {}, all: [m], byKey: { [base + NO_GENDER]: [m] }, slotKey: () => base + NO_GENDER, keysOf: (id) => keysOf(model, id), kindOk: () => true, evtOn: () => true, manual: false, rules: {}, legacySep: false }).by.home;
+    const lf = model.views.lf.find((x) => x.key === base)!, lite = model.views.lite.find((x) => x.key === base)!;
+    expect(slotKeys(lf.key, lf.master).some((k) => A[k])).toBe(false);
+    expect(slotKeys(lite.key, lite.master).map((k) => A[k]).filter(Boolean)).toEqual([m]);
+  });
+  it('builds the roster lookups the matching uses, with every female slot in the roster', () => {
+    const { idx, rev } = rosterSlots(roster);
+    expect(idx.get('194:0')).toBe('wooper');
+    expect(rev.get('wooper')).toMatchObject({ d: 194, f: '' });
+    const rk = new Set(roster.map((r) => r.k));
+    expect([...model.keys].filter((k) => k.endsWith('-f') && !rk.has(k))).toEqual([]);
+    expect([...rk].filter((k) => k.endsWith('-f') && rk.has(k.slice(0, -2)) && !model.keys.has(k))).toEqual([]);
   });
   it('lets a female copy fill the single slot of a dimorphic species', () => {
     const e = model.views.lite.find((x) => model.keys.has(x.key + '-f'))!;

@@ -239,7 +239,8 @@ export function keysOf(m: Model, id: string): Set<string> {
   const hit = m.cache.get(ck) as Set<string> | undefined;
   if (hit) return hit;
   const s = new Set<string>();
-  for (const e of m.views.lf) if (id === 'home' || avail(m, e, id)) s.add(e.key);
+  // a dimorphic species also gets the hidden '-u' key for copies saved without a gender (see NO_GENDER in fill.ts)
+  for (const e of m.views.lf) if (id === 'home' || avail(m, e, id)) { s.add(e.key); if (m.keys.has(e.key + '-f')) s.add(e.key + '-u'); }
   m.cache.set(ck, s);
   return s;
 }

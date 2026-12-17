@@ -31,14 +31,35 @@ export function locOk(m: Pick<Mon, 'location'>, id: string, where: Where): boole
   if (where === 'home') return g === 'home';
   return id === 'home' ? g !== 'home' && g !== 'other' : g === id;
 }
+/** Roster lookups: "dex:form" → the regular slot's key, and back. Rows of female forms ('f') and named forms are skipped. */
+export function rosterSlots(roster: { k: string; d: number; f: string; n: string }[]) {
+  const idx = new Map<string, string>(), rev = new Map<string, { d: number; f: string; n: string }>();
+  for (const r of roster) {
+    const f = /^\d+$/.test(r.f) ? r.f : r.f === '' ? '0' : null;
+    if (f === null) continue;
+    idx.set(`${r.d}:${f}`, r.k);
+    if (!rev.has(r.k)) rev.set(r.k, { d: r.d, f: f === '0' ? '' : f, n: r.n });
+  }
+  return { idx, rev };
+}
+
+/** Suffix of the hidden key that holds entries of a dimorphic species saved without a gender: the single-slot dexes still
+ *  count them, but they fill neither slot of the dimorphic dex until a gender is set. */
+export const NO_GENDER = '-u';
 /** The slot key a collection entry fills ('' when none). `idx` maps "dex:form" to the regular slot's key.
- *  Where male and female look different the genders get their own slots: a female copy fills only the female slot ('…-f'),
- *  a male one only the regular slot. An entry saved without a gender is counted as the regular (male) slot, as it always was. */
+ *  Where male and female look different the genders get their own slots: a female fills only the female slot ('…-f'), a male
+ *  only the regular slot, and one without a gender neither (it goes to the hidden '…-u' key, see NO_GENDER). */
 export function slotKeyOf(idx: Map<string, string>, keys: Set<string>, m: Pick<Mon, 'dex' | 'form' | 'gender'>): string {
   const k = idx.get(`${m.dex}:${/^\d+$/.test(m.form || '') ? m.form : '0'}`);
   if (!k) return '';
-  return m.gender === 'F' && keys.has(k + '-f') ? k + '-f' : k;
+  if (!keys.has(k + '-f')) return k;
+  return m.gender === 'F' ? k + '-f' : m.gender === 'M' ? k : k + NO_GENDER;
 }
+/** A species with separate male and female slots, saved without a gender (so the dimorphic dex cannot place it). */
+export const needsGender = (idx: Map<string, string>, keys: Set<string>, m: Pick<Mon, 'dex' | 'form' | 'gender'>) => slotKeyOf(idx, keys, m).endsWith(NO_GENDER);
+/** The keys whose entries fill a slot: the slot itself, plus (single-slot dexes) the female and no-gender keys of the same species. */
+export const slotKeys = (key: string, master: boolean) => (master ? [key] : [key, key + '-f', key + NO_GENDER]);
+
 export const firstVersion = (gid: string) => LOCATION_GROUPS.find((g) => g.game === gid)?.versions[0] ?? '';
 
 export interface FillInput {
