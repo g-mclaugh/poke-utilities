@@ -6,10 +6,10 @@ import { collection } from '../collection/store';
 import { blank, locationGame, HOME, type Mon } from '../collection/types';
 import { toast } from '../toast';
 import {
-  GAMES, REGIONS, VIEWS, VIEW_ORDER, avail, boxesFor, buildModel, gameLabel, gameShort, holderKey, keysOf, stat, viewList,
+  GAMES, REGIONS, VIEWS, VIEW_ORDER, avail, boxesFor, buildModel, gameLabel, gameShort, holderKey, keysOf, slotGender, stat, viewList,
   type DexData, type Entry, type Model, type SlotClass, type Status, type ViewId
 } from './model';
-import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, presetRules, setIds, type Assignment, type Pins, type Rules, type Where } from './fill';
+import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, presetRules, setIds, slotKeyOf, type Assignment, type Pins, type Rules, type Where } from './fill';
 import { addSnapshot, countCodes, describeStat, loadProgress, saveProgress, storageKeys, type Codes, type Progress } from './progress';
 
 const UI_KEY = 'shinydex.ui', PIN_KEY = 'shinydex.pins';
@@ -59,9 +59,7 @@ export class Dex {
   slotKeyFor = (m: Mon): string => {
     const model = this.model;
     if (!model) return '';
-    const k = this.rosterIdx.idx.get(`${m.dex}:${/^\d+$/.test(m.form || '') ? m.form : '0'}`);
-    if (!k) return '';
-    return m.gender === 'F' && model.keys.has(k + '-f') ? k + '-f' : k;
+    return slotKeyOf(this.rosterIdx.idx, model.keys, m);
   };
   logByKey = $derived.by(() => {
     const o: Record<string, Mon[]> = {};
@@ -207,8 +205,9 @@ export class Dex {
   /** Prefill for the shared add form, for a slot */
   addDraft(e: Entry): Partial<Mon> | null {
     const b = e.key.replace(/-f$/, ''), rv = this.rosterIdx.rev.get(b);
-    if (!rv) return null;
-    const g = /-f$/.test(e.key) || e.g === '-f' ? 'F' : '';
+    if (!rv || !this.model) return null;
+    // the dimorphic dex's female slot is for a female, its regular slot for a male
+    const g = e.g === '-f' ? 'F' : slotGender(this.model.keys, e.key, e.master);
     return { dex: rv.d, species: rv.n, form: rv.f, gender: g, shiny: this.kind === 'shiny', location: this.scope !== 'home' && this.where === 'game' ? firstVersion(this.scope) : '' };
   }
 
@@ -235,7 +234,7 @@ export class Dex {
       const c = this.progress.codes[k], st = stat(c), rv = this.rosterIdx.rev.get(k.replace(/-f$/, ''));
       if ((st.k !== 'have' && st.k !== 'pend') || !rv || !model.keys.has(k)) { left[k] = c; continue; }
       if (this.logByKey[k]?.length) { dropped++; continue; }
-      made.push({ ...blank(), id: 'dx' + now.toString(36) + made.length, dex: rv.d, species: rv.n, form: rv.f, gender: /-f$/.test(k) ? 'F' : '', added: now - made.length, tag: st.k === 'pend' ? String(c).trim() : '', shiny: true });
+      made.push({ ...blank(), id: 'dx' + now.toString(36) + made.length, dex: rv.d, species: rv.n, form: rv.f, gender: slotGender(model.keys, k), added: now - made.length, tag: st.k === 'pend' ? String(c).trim() : '', shiny: true });
     }
     if (!made.length && !dropped) return 0;
     const before = get(collection);

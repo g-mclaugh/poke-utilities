@@ -147,6 +147,13 @@ export function buildModel(D: DexData): Model {
   return { views, keys, alolan, atlas: { cols: D.atlas.cols, rows: D.atlas.rows }, availBy: D.avail, cache: new Map() };
 }
 
+/** The gender a slot of the dimorphic dex is for: the female slot ('…-f') is female and its regular sibling is male.
+ *  '' when the species has one slot for both genders (and in the single-slot dexes, where either gender counts). */
+export function slotGender(keys: Set<string>, key: string, master = true): 'F' | 'M' | '' {
+  if (/-f$/.test(key)) return 'F';
+  return master && keys.has(key + '-f') ? 'M' : '';
+}
+
 /** In the single-slot dexes one gender is enough: a female Zubat fills the Zubat slot. Returns the key whose code counts for this entry. */
 export function holderKey(m: Model, e: Entry, codes: Record<string, string>): string {
   if (e.master) return e.key;

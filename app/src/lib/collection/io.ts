@@ -1,5 +1,5 @@
 import { parseCsv } from '../dex/csv';
-import { blank, type Gender, type Mon } from './types';
+import { blank, normalizeGame, type Gender, type Mon } from './types';
 
 /** CSV cells for the optional battle details (any may be blank) */
 const num = (v: string, lo: number, hi: number) => { const n = Math.round(+v); return v !== '' && n >= lo && n <= hi ? n : null; };
@@ -25,7 +25,7 @@ export function readCollectionCsv(text: string): { list: Mon[] } | { error: stri
     const dex = +g('dex');
     if (!g('species') || !dex) return;
     const gender = g('gender').toUpperCase();
-    list.push({ ...blank(), id: `imp${Date.now().toString(36)}${i}`, dex, species: g('species'), form: g('form'), nickname: g('nickname'), gender: (['M', 'F', 'N'].includes(gender) ? gender : '') as Gender, game: g('game'), location: g('location'), method: g('method'), ball: g('ball'), date: g('date'), fav: g('favorite') === '1', notes: g('notes'), tag: g('tag'), event: g('event') === '1', shiny: at('shiny') < 0 || g('shiny') !== '0', mark: g('mark'), ot: g('ot'), level: num(g('level'), 1, 100), nature: g('nature'), ability: g('ability'), ivs: readIvs(g('ivs')), moves: readMoves(g('moves')), ribbons: g('ribbons').split(';').map((x) => x.trim()).filter(Boolean), added: +g('added') || Date.now() - i });
+    list.push({ ...blank(), id: `imp${Date.now().toString(36)}${i}`, dex, species: g('species'), form: g('form'), nickname: g('nickname'), gender: (['M', 'F', 'N'].includes(gender) ? gender : '') as Gender, game: normalizeGame(g('game')), location: g('location'), method: g('method'), ball: g('ball'), date: g('date'), fav: g('favorite') === '1', notes: g('notes'), tag: g('tag'), event: g('event') === '1', shiny: at('shiny') < 0 || g('shiny') !== '0', mark: g('mark'), ot: g('ot'), level: num(g('level'), 1, 100), nature: g('nature'), ability: g('ability'), ivs: readIvs(g('ivs')), moves: readMoves(g('moves')), ribbons: g('ribbons').split(';').map((x) => x.trim()).filter(Boolean), added: +g('added') || Date.now() - i });
   });
   return list.length ? { list } : { error: 'No Pokémon found in that file.' };
 }

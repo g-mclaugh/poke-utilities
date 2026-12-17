@@ -31,6 +31,14 @@ export function locOk(m: Pick<Mon, 'location'>, id: string, where: Where): boole
   if (where === 'home') return g === 'home';
   return id === 'home' ? g !== 'home' && g !== 'other' : g === id;
 }
+/** The slot key a collection entry fills ('' when none). `idx` maps "dex:form" to the regular slot's key.
+ *  Where male and female look different the genders get their own slots: a female copy fills only the female slot ('…-f'),
+ *  a male one only the regular slot. An entry saved without a gender is counted as the regular (male) slot, as it always was. */
+export function slotKeyOf(idx: Map<string, string>, keys: Set<string>, m: Pick<Mon, 'dex' | 'form' | 'gender'>): string {
+  const k = idx.get(`${m.dex}:${/^\d+$/.test(m.form || '') ? m.form : '0'}`);
+  if (!k) return '';
+  return m.gender === 'F' && keys.has(k + '-f') ? k + '-f' : k;
+}
 export const firstVersion = (gid: string) => LOCATION_GROUPS.find((g) => g.game === gid)?.versions[0] ?? '';
 
 export interface FillInput {

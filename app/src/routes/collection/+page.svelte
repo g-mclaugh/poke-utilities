@@ -6,7 +6,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { collection, collectionMeta, markBackedUp, saveMon, toggleFav, bulkUpdate, bulkRemove, shinyDefault, trainerName, newMon, newMonRemembered } from '#lib/collection/store';
-  import { GAMES, HOME, LOCATION_GROUPS, OTHER_LOCATIONS, locationGame, type Mon } from '#lib/collection/types';
+  import { GAMES, HOME, LOCATION_GROUPS, OTHER_LOCATIONS, locationGame, normalizeGame, type Mon } from '#lib/collection/types';
   import { buildCollectionCsv, readCollectionCsv, mergeImport } from '#lib/collection/io';
   import MonEditor from '#lib/collection/MonEditor.svelte';
   import { toast } from '#lib/toast';
@@ -17,7 +17,8 @@
   let group = $state<'' | 'species' | 'location' | 'game'>('');
   let favOnly = $state(false);
   // "/collection?game=Sword/Shield" (from a Game page) opens the list filtered to what was caught in that game
-  let gameF = $state(GAMES.includes(page.url.searchParams.get('game') ?? '') ? page.url.searchParams.get('game')! : '');
+  const linkGame = normalizeGame(page.url.searchParams.get('game'));
+  let gameF = $state(GAMES.includes(linkGame) ? linkGame : '');
   let locF = $state('');
   let kindF = $state<'' | 'shiny' | 'reg'>('');
   let editing = $state<Mon | null>(null);
@@ -36,14 +37,14 @@
 
   const shown = $derived.by(() => {
     const v = norm(q);
-    const l = $collection.filter((m) => (!favOnly || m.fav) && (!gameF || m.game === gameF) && (!locF || (locF === HOME ? locationGame(m.location ?? '') === 'home' : (m.location ?? '') === locF)) && (!kindF || (kindF === 'shiny') === (m.shiny !== false)) && (!v || norm(m.nickname + ' ' + m.species + ' ' + m.notes + ' ' + (m.tag ?? '') + ' ' + (m.mark ?? '') + ' ' + (m.ot ?? '') + ' ' + (m.ribbons ?? []).join(' ') + ' ' + (m.nature ?? '') + ' ' + (m.ability ?? '') + ' ' + (m.moves ?? []).join(' ')).includes(v)));
+    const l = $collection.filter((m) => (!favOnly || m.fav) && (!gameF || normalizeGame(m.game) === gameF) && (!locF || (locF === HOME ? locationGame(m.location ?? '') === 'home' : (m.location ?? '') === locF)) && (!kindF || (kindF === 'shiny') === (m.shiny !== false)) && (!v || norm(m.nickname + ' ' + m.species + ' ' + m.notes + ' ' + (m.tag ?? '') + ' ' + (m.mark ?? '') + ' ' + (m.ot ?? '') + ' ' + (m.ribbons ?? []).join(' ') + ' ' + (m.nature ?? '') + ' ' + (m.ability ?? '') + ' ' + (m.moves ?? []).join(' ')).includes(v)));
     return [...l].sort((a, b) => (sort === 'dex' ? a.dex - b.dex || b.added - a.added : sort === 'name' ? (a.nickname || a.species).localeCompare(b.nickname || b.species) : b.added - a.added));
   });
   const groups = $derived.by(() => {
     if (!group) return [{ label: '', list: shown }];
     const by = new Map<string, Mon[]>();
     for (const m of shown) {
-      const k = group === 'species' ? `${m.species}` : group === 'location' ? where(m) : m.game || 'No game set';
+      const k = group === 'species' ? `${m.species}` : group === 'location' ? where(m) : normalizeGame(m.game) || 'No game set';
       (by.get(k) ?? by.set(k, []).get(k)!).push(m);
     }
     return [...by].map(([label, list]) => ({ label, list })).sort((a, b) => (group === 'species' ? (a.list[0].dex - b.list[0].dex) : b.list.length - a.list.length));

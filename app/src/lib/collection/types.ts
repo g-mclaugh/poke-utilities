@@ -49,7 +49,39 @@ export const NATURES: Record<string, [string, string]> = {
 };
 export const NATURE_LIST = Object.keys(NATURES).sort();
 export const natureHint = (n: string) => { const v = NATURES[n]; return !v ? '' : v[0] ? `+${v[0]}, −${v[1]}` : 'neutral'; };
-export const GAMES = ['X/Y', 'ORAS', 'Sun/Moon', 'USUM', 'Sword/Shield', "Let's Go", 'BDSP', 'Legends: Arceus', 'Scarlet/Violet', 'Legends: Z-A', 'Other'];
+/** The "Game caught in" choices, always written out in full. */
+export const GAMES = ['X/Y', 'Omega Ruby/Alpha Sapphire', 'Sun/Moon', 'Ultra Sun/Ultra Moon', 'Sword/Shield', "Let's Go Pikachu/Eevee", 'Brilliant Diamond/Shining Pearl', 'Legends: Arceus', 'Scarlet/Violet', 'Legends: Z-A', 'Other'];
+/** Older and short spellings of each game (matched ignoring case, spaces, colons and "Pokémon"), so entries saved or imported
+ *  before the names were written out in full still group and filter with the new ones. */
+const GAME_ALIASES: Record<string, string[]> = {
+  'X/Y': ['XY', 'X', 'Y', 'X and Y', 'X & Y'],
+  'Omega Ruby/Alpha Sapphire': ['ORAS', 'OR/AS', 'OR', 'Omega Ruby', 'Alpha Sapphire', 'Omega Ruby and Alpha Sapphire', 'Omega Ruby & Alpha Sapphire'],
+  'Sun/Moon': ['SM', 'S/M', 'SuMo', 'Sun', 'Moon', 'Sun and Moon', 'Sun & Moon'],
+  'Ultra Sun/Ultra Moon': ['USUM', 'US/UM', 'USM', 'Ultra Sun', 'Ultra Moon', 'Ultra Sun and Ultra Moon', 'Ultra Sun & Ultra Moon'],
+  'Sword/Shield': ['SwSh', 'Sw/Sh', 'Sword', 'Shield', 'Sword and Shield', 'Sword & Shield'],
+  "Let's Go Pikachu/Eevee": ["Let's Go", 'Lets Go', 'LGPE', "Let's Go Pikachu", "Let's Go Eevee", "Let's Go Pikachu/Let's Go Eevee", "Let's Go Pikachu and Eevee", "Let's Go Pikachu & Eevee"],
+  'Brilliant Diamond/Shining Pearl': ['BDSP', 'BD/SP', 'Brilliant Diamond', 'Shining Pearl', 'Brilliant Diamond and Shining Pearl', 'Brilliant Diamond & Shining Pearl'],
+  'Legends: Arceus': ['PLA', 'Legends Arceus', 'Arceus'],
+  'Scarlet/Violet': ['SV', 'S/V', 'Scarlet', 'Violet', 'Scarlet and Violet', 'Scarlet & Violet'],
+  'Legends: Z-A': ['PLZA', 'LZA', 'Z-A', 'Legends ZA']
+};
+const gameKey = (s: string) => s.toLowerCase().replace(/pok[eé]mon/g, '').replace(/[’‘]/g, "'").replace(/[\s:]+/g, '');
+const GAME_BY_KEY = new Map<string, string>();
+for (const g of GAMES) GAME_BY_KEY.set(gameKey(g), g);
+for (const [g, as] of Object.entries(GAME_ALIASES)) for (const a of as) GAME_BY_KEY.set(gameKey(a), g);
+/** The full name for a saved or imported game value ("ORAS" → "Omega Ruby/Alpha Sapphire"). Anything unknown is kept as it was. */
+export function normalizeGame(game: string | null | undefined): string {
+  const s = (game ?? '').trim();
+  return s ? (GAME_BY_KEY.get(gameKey(s)) ?? s) : '';
+}
+/** An entry with its game written out in full (the same object when nothing changes). */
+export function migrateMon<T extends { game?: unknown }>(m: T): T {
+  if (!m || typeof m !== 'object' || typeof m.game !== 'string') return m;
+  const g = normalizeGame(m.game);
+  return g === m.game ? m : { ...m, game: g };
+}
+/** A saved collection with every game written out in full. Anything that is not a list is left alone. */
+export const migrateCollection = (list: Mon[]): Mon[] => (Array.isArray(list) ? list.map(migrateMon) : list);
 /** The four everyday balls first, then every other ball alphabetically. */
 export const BALLS = ['Poké Ball', 'Great Ball', 'Ultra Ball', 'Master Ball', 'Beast Ball', 'Cherish Ball', 'Dive Ball', 'Dream Ball', 'Dusk Ball', 'Fast Ball', 'Feather Ball', 'Friend Ball', 'Gigaton Ball', 'Heal Ball', 'Heavy Ball', 'Jet Ball', 'Leaden Ball', 'Level Ball', 'Love Ball', 'Lure Ball', 'Luxury Ball', 'Moon Ball', 'Nest Ball', 'Net Ball', 'Origin Ball', 'Park Ball', 'Premier Ball', 'Quick Ball', 'Repeat Ball', 'Safari Ball', 'Sport Ball', 'Strange Ball', 'Timer Ball', 'Wing Ball'];
 export const METHODS = ['Wild / random encounter', 'Mass outbreak', 'Isolated encounter (sandwich)', 'Masuda method', 'Soft reset', 'Raid / Tera raid', 'Event / gift', 'Trade', 'Other'];

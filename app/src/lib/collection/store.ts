@@ -1,9 +1,10 @@
 import { get } from 'svelte/store';
 import { boolStore, persisted } from '../persist';
-import { blank, type Mon } from './types';
+import { blank, migrateCollection, migrateMon, type Mon } from './types';
 
-/** Private: only in this browser's localStorage. Backed up with the CSV/JSON export on the collection page. */
-export const collection = persisted<Mon[]>('sv_collection', []);
+/** Private: only in this browser's localStorage. Backed up with the CSV/JSON export on the collection page.
+ *  Loading writes old short game names ("ORAS") out in full; everything else in each entry is kept as it was. */
+export const collection = persisted<Mon[]>('sv_collection', [], (raw) => migrateCollection(JSON.parse(raw)));
 
 /** New entries start as regular Pokémon (turn on to log shinies by default). */
 export const shinyDefault = boolStore('sv_collection_shiny_default', false);
@@ -21,15 +22,16 @@ collection.subscribe(() => {
 export const markBackedUp = () => collectionMeta.set({ lastBackup: Date.now(), changes: 0 });
 
 /** The game, where-it-is-stored, method and ball of the last entry you saved, so adding several in a row needs fewer taps. */
-export const lastUsed = persisted<Partial<Pick<Mon, 'game' | 'location' | 'method' | 'ball'>>>('sv_collection_last', {});
+export const lastUsed = persisted<Partial<Pick<Mon, 'game' | 'location' | 'method' | 'ball'>>>('sv_collection_last', {}, (raw) => migrateMon(JSON.parse(raw)));
 
 /** A fresh entry for the shared add form, optionally prefilled. */
-export const newMon = (o: Partial<Mon> = {}): Mon => ({ ...blank(), ...o });
+export const newMon = (o: Partial<Mon> = {}): Mon => migrateMon({ ...blank(), ...o });
 /** A fresh entry that starts with the last game / storage place / method / ball you used. */
 export const newMonRemembered = (o: Partial<Mon> = {}): Mon => newMon({ ...get(lastUsed), shiny: get(shinyDefault), ot: get(trainerName), ...o });
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export function saveMon(m: Mon) {
+  m = migrateMon(m);
   if (!m.id) lastUsed.set({ game: m.game, location: m.location, method: m.method, ball: m.ball });
   collection.update((l) => {
     if (m.id && l.some((x) => x.id === m.id)) return l.map((x) => (x.id === m.id ? { ...m } : x));

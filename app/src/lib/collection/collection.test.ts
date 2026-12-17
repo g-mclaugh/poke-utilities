@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { buildCollectionCsv, genderRule, mergeImport, readCollectionCsv } from './io';
-import { blank, locationGame, LOCATION_GROUPS } from './types';
+import { blank, GAMES, locationGame, LOCATION_GROUPS, migrateCollection, migrateMon, normalizeGame } from './types';
 const table = JSON.parse(readFileSync(new URL('../../../../data/dex_gender.json', import.meta.url), 'utf8'));
 describe('collection', () => {
   it('round-trips the optional battle details and reads old files without them', () => {
@@ -53,5 +53,34 @@ describe('collection', () => {
     expect(mergeImport([mk('x')], three).fresh.length).toBe(2);
     expect(mergeImport(three, three).fresh.length).toBe(0);
     expect(mergeImport([], three).fresh.length).toBe(3);
+  });
+  it('writes every game out in full and turns old short names into the full ones', () => {
+    for (const g of GAMES) expect(normalizeGame(g)).toBe(g);
+    expect(GAMES.filter((g) => g !== 'Other').every((g) => !/^[A-Z]{2,5}$/.test(g))).toBe(true);
+    expect(normalizeGame('ORAS')).toBe('Omega Ruby/Alpha Sapphire');
+    expect(normalizeGame('USUM')).toBe('Ultra Sun/Ultra Moon');
+    expect(normalizeGame('BDSP')).toBe('Brilliant Diamond/Shining Pearl');
+    expect(normalizeGame("Let's Go")).toBe("Let's Go Pikachu/Eevee");
+    expect(normalizeGame('swsh')).toBe('Sword/Shield');
+    expect(normalizeGame(' Pokémon Scarlet / Violet ')).toBe('Scarlet/Violet');
+    expect(normalizeGame('PLZA')).toBe('Legends: Z-A');
+    expect(normalizeGame('')).toBe('');
+    expect(normalizeGame('Pokémon Stadium')).toBe('Pokémon Stadium'); // unknown values are kept, not lost
+  });
+  it('migrates a saved collection without touching anything but the game', () => {
+    const a = { ...blank(), id: 'a', dex: 1, species: 'Bulbasaur', game: 'ORAS', nickname: 'Bulby', notes: 'n', fav: true };
+    const b = { ...blank(), id: 'b', dex: 4, species: 'Charmander', game: 'Sword/Shield' };
+    const [ma, mb] = migrateCollection([a, b]);
+    expect(ma).toEqual({ ...a, game: 'Omega Ruby/Alpha Sapphire' });
+    expect(mb).toBe(b);
+    expect(migrateMon({ game: undefined })).toEqual({ game: undefined }); // very old entries without the field
+    expect(migrateCollection(null as never)).toBe(null);
+  });
+  it('reads old short game names from a CSV backup and still matches them on re-import', () => {
+    const old = readCollectionCsv('Species,Dex,Game\nPikachu,25,USUM\nEevee,133,ORAS\n');
+    if ('error' in old) throw new Error(old.error);
+    expect(old.list.map((m) => m.game)).toEqual(['Ultra Sun/Ultra Moon', 'Omega Ruby/Alpha Sapphire']);
+    const saved = migrateCollection([{ ...blank(), id: 'x', dex: 25, species: 'Pikachu', game: 'USUM' }]);
+    expect(mergeImport(saved, old.list).skipped).toBe(1);
   });
 });

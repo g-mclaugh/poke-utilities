@@ -147,7 +147,7 @@ const games: Omit<GameOdds, 'boosts'>[] = [
     ]
   },
   {
-    id: 'bdsp', label: 'Brilliant Diamond / Shining Pearl', era: 'Generation 8', collectionGame: 'BDSP', denom: 4096, charm: 2, masuda: 5,
+    id: 'bdsp', label: 'Brilliant Diamond / Shining Pearl', era: 'Generation 8', collectionGame: 'Brilliant Diamond/Shining Pearl', denom: 4096, charm: 2, masuda: 5,
     note: 'In these games the Shiny Charm only works on eggs.',
     methods: [
       { id: 'wild', label: 'Random encounter', uses: [] },
@@ -165,16 +165,16 @@ const games: Omit<GameOdds, 'boosts'>[] = [
     ]
   },
   {
-    id: 'lgpe', label: "Let's Go Pikachu / Eevee", era: 'Generation 7', collectionGame: "Let's Go", denom: 4096, charm: 2,
+    id: 'lgpe', label: "Let's Go Pikachu / Eevee", era: 'Generation 7', collectionGame: "Let's Go Pikachu/Eevee", denom: 4096, charm: 2,
     note: 'A Lure adds 1 roll. The catch combo bonus only applies to more of the same species.',
     methods: [
       { id: 'wild', label: 'Random spawn', uses: ['charm', 'lure'] },
       { id: 'combo', label: 'Catch combo', levelLabel: 'Combo', uses: ['charm', 'lure'], levels: [{ label: '0–10', rolls: 0 }, { label: '11–20', rolls: 3 }, { label: '21–30', rolls: 7 }, { label: '31+', rolls: 11 }] }
     ]
   },
-  { id: 'usum', label: 'Ultra Sun / Ultra Moon', era: 'Generation 7', collectionGame: 'USUM', denom: 4096, charm: 2, masuda: 5, methods: [WILD, EGG, SOS, WORMHOLE] },
+  { id: 'usum', label: 'Ultra Sun / Ultra Moon', era: 'Generation 7', collectionGame: 'Ultra Sun/Ultra Moon', denom: 4096, charm: 2, masuda: 5, methods: [WILD, EGG, SOS, WORMHOLE] },
   { id: 'sm', label: 'Sun / Moon', era: 'Generation 7', collectionGame: 'Sun/Moon', denom: 4096, charm: 2, masuda: 5, methods: [WILD, EGG, SOS] },
-  { id: 'oras', label: 'Omega Ruby / Alpha Sapphire', era: 'Generation 6', collectionGame: 'ORAS', denom: 4096, charm: 2, masuda: 5, methods: [WILD, EGG, FISHING, DEXNAV, HORDE] },
+  { id: 'oras', label: 'Omega Ruby / Alpha Sapphire', era: 'Generation 6', collectionGame: 'Omega Ruby/Alpha Sapphire', denom: 4096, charm: 2, masuda: 5, methods: [WILD, EGG, FISHING, DEXNAV, HORDE] },
   {
     id: 'xy', label: 'X / Y', era: 'Generation 6', collectionGame: 'X/Y', denom: 4096, charm: 2, masuda: 5,
     note: "The X/Y Poké Radar's chain odds have never been confirmed, so they aren't modeled. Use extra rolls if you want to estimate them.",

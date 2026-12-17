@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { boxesFor, buildModel, avail, holderKey, keysOf, stat, viewList, type DexData } from './model';
-import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, presetRules, setIds, type FillInput } from './fill';
+import { boxesFor, buildModel, avail, holderKey, keysOf, slotGender, stat, viewList, type DexData } from './model';
+import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, presetRules, setIds, slotKeyOf, type FillInput } from './fill';
 import { blank, type Mon } from '../collection/types';
 
 const data = JSON.parse(readFileSync(new URL('../../../../data/dex_tracker.json', import.meta.url), 'utf8')) as DexData;
@@ -41,6 +41,26 @@ describe('dex model', () => {
     expect(stat('SV-E')).toMatchObject({ evo: true, game: 'SV' });
     expect(stat('TBE')).toMatchObject({ tbe: true, evo: true, game: '' });
     expect(stat('OR')).toMatchObject({ code: 'ORAS' });
+  });
+  it('gives each slot of a dimorphic species its gender: female slot female, regular slot male', () => {
+    const f = model.views.lf.find((x) => x.key.endsWith('-f'))!, m = model.views.lf.find((x) => x.key === f.key.replace(/-f$/, ''))!;
+    expect(slotGender(model.keys, f.key)).toBe('F');
+    expect(slotGender(model.keys, m.key, m.master)).toBe('M');
+    expect(model.keys.has('charmander') && !model.keys.has('charmander-f')).toBe(true);
+    expect(slotGender(model.keys, 'charmander')).toBe('');
+    // the single-slot dexes take either gender
+    const lite = model.views.lite.find((x) => model.keys.has(x.key + '-f'))!;
+    expect(slotGender(model.keys, lite.key, lite.master)).toBe('');
+  });
+  it('fills the female slot only with a female and the regular slot with a male', () => {
+    const f = model.views.lf.find((x) => x.key.endsWith('-f'))!, base = f.key.replace(/-f$/, '');
+    const row = roster.find((r) => r.k === base)!;
+    const idx = new Map([[`${row.d}:0`, base]]);
+    const mon = (gender: Mon['gender']) => ({ dex: row.d, form: '', gender });
+    expect(slotKeyOf(idx, model.keys, mon('F'))).toBe(f.key);
+    expect(slotKeyOf(idx, model.keys, mon('M'))).toBe(base);
+    expect(slotKeyOf(idx, model.keys, mon(''))).toBe(base); // saved without a gender: counted as before
+    expect(slotKeyOf(idx, model.keys, { dex: 99999, form: '', gender: 'M' })).toBe('');
   });
   it('lets a female copy fill the single slot of a dimorphic species', () => {
     const e = model.views.lite.find((x) => model.keys.has(x.key + '-f'))!;
