@@ -152,10 +152,10 @@
     <div class="dm-row" style="gap:6px;margin-top:6px">
       <StatusPick value={run.foeStatus} onchange={(s) => run.setFoeStatus(s)} label={`${foe.name} status`} />
       <button type="button" class="dm-btn sm" class:on={run.twice} aria-pressed={run.twice} onclick={() => run.setTwice(!run.twice)}>{run.twice ? '✓ Acting twice' : 'Acting twice?'}</button>
-      <select class="fld" value={run.weather ?? ''} onchange={(e) => run.setWeather(e.currentTarget.value || null)} aria-label="Weather" title="Weather on the field">
+      <select class="fld" value={run.weather ?? ''} onchange={(e) => run.setWeather(e.currentTarget.value || null)} aria-label="Weather" title={run.weather ? L.chipHelp({ t: run.weather[0].toUpperCase() + run.weather.slice(1) }) : 'Weather on the field: water and fire damage, Speed abilities'}>
         <option value="">No weather</option><option value="sun">Sun</option><option value="rain">Rain</option><option value="sand">Sandstorm</option><option value="hail">Hail</option>
       </select>
-      <select class="fld" value={run.terrain ?? ''} onchange={(e) => run.setTerrain(e.currentTarget.value || null)} aria-label="Terrain" title="Terrain on the field">
+      <select class="fld" value={run.terrain ?? ''} onchange={(e) => run.setTerrain(e.currentTarget.value || null)} aria-label="Terrain" title={run.terrain ? L.chipHelp({ t: run.terrain[0].toUpperCase() + run.terrain.slice(1) + ' Terrain' }) : 'Terrain on the field: boosts a type, blocks priority (Psychic), and more'}>
         <option value="">No terrain</option><option value="electric">Electric Terrain</option><option value="grassy">Grassy Terrain</option><option value="psychic">Psychic Terrain</option><option value="misty">Misty Terrain</option>
       </select>
     </div>

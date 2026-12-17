@@ -4,6 +4,7 @@
   import ConsoleAdvice from './ConsoleAdvice.svelte';
   import ShinyCheck from './ShinyCheck.svelte';
   import { roster, feeders, playerInputs } from './roomInputs';
+  import { makeConsoleLogic } from './consoleLogic';
   import type { Advisor } from './advisor';
   import type { RoomSnapshot } from './room.svelte';
   import { lairFromRoom } from './lairStages';
@@ -72,6 +73,9 @@
       });
     } catch { return null; }
   });
+  // what the weather or terrain does, on hover (the same text as the fight chips)
+  const LH = makeConsoleLogic();
+  const fieldHelp = (t: string) => LH.chipHelp({ t: t[0].toUpperCase() + t.slice(1) });
 </script>
 
 <div class="raid">
@@ -80,8 +84,8 @@
       {#if boss}<MonBadge mon={boss} size={40} sub="final boss" />{:else}<b>Final boss unknown</b>{/if}
       <span class="dm-pill">{fightNo >= 1 ? (fightNo >= 4 ? 'Boss fight' : `Fight ${fightNo} of 3`) : 'Before the first fight'}</span>
       <span class="hearts" aria-label="{hearts} hearts left">{#each [0, 1, 2, 3] as h}<i class:off={h >= hearts}>♥</i>{/each}</span>
-      {#if sh.weather}<span class="dm-pill">{sh.weather}</span>{/if}
-      {#if sh.terrain}<span class="dm-pill">{sh.terrain} terrain</span>{/if}
+      {#if sh.weather}<span class="dm-pill help" title={fieldHelp(sh.weather)}>{sh.weather}</span>{/if}
+      {#if sh.terrain}<span class="dm-pill help" title={fieldHelp(sh.terrain + ' Terrain')}>{sh.terrain} terrain</span>{/if}
     </div>
   </header>
 
@@ -140,6 +144,7 @@
 </div>
 
 <style>
+  .help { cursor: help; }
   .cols { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
   .top .hearts i { font-style: normal; color: #f43f5e; font-size: 20px; margin-right: 2px; }

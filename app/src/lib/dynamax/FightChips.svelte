@@ -10,6 +10,7 @@
 <style>
   .mods { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
   .mc { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--panel2); color: var(--txt); white-space: nowrap; }
+  .mc[title]:not([title='']) { cursor: help; }
   .mc.good { background: rgba(34, 224, 107, .16); color: #7ff0a8; }
   .mc.bad { background: rgba(255, 77, 109, .16); color: #ff9fb1; }
 </style>

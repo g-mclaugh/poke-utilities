@@ -31,6 +31,7 @@
   .lab { color: var(--mut); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; margin-right: 2px; }
   .oc { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 1px; border-radius: 999px; background: var(--deep); border: 1px solid var(--line); max-width: 120px; }
   .oc .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+  .oc, .order { cursor: help; }
   .oc.me { border-color: #6a3a8f; } .oc.foe { border-color: #7a2a48; } .oc.down { opacity: .4; }
   .oc b { color: var(--acc); font-size: 11px; }
   .ar { color: var(--mut); }

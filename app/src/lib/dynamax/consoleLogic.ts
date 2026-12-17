@@ -18,6 +18,7 @@ export interface ConsoleLogic {
   computeScientist(s: any, ctl: any, data: DexData): any;
   computeTeam(s: any, ctl: any, data: DexData, foes: any, memo: any): any;
   kindsOf(s: any, ctl: any): any[];
+  chipHelp(c: { t: string; from?: string | null; title?: string }): string;
   fightState(s: any, ctl: any, data: DexData): { me: any[]; foe: any[]; field: any[]; order: any[]; trickRoom: boolean };
   damageCheck(obs: any[], data: DexData): { rows: any[]; used: number; factors: { normal: number; max: number }; counts: { normal: number; max: number } };
   ranksOf(s: any, ctl: any, id: string): { general: number; generalGrade: string; run: number | null; runGrade: string } | null;

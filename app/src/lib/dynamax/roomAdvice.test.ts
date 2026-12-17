@@ -163,6 +163,42 @@ describe('the battle log\'s stat changes and burns reach the move advice', () =>
   });
 });
 
+describe('Dec 17 feedback', () => {
+  const L = makeConsoleLogic();
+  const mk = (me: any, foe: any, extra: any = {}) => ({ phase: 'battle', screen: 'battle', fight_no: 1, pick: { players: ['Kit'], picks: { Kit: me.id } }, party: [],
+    battle: { me: me.id, foe: foe.id, foe_hp: 1, hp: 1, hpmax: 1, moves: me.moves.map((n: string) => ({ name: n, shown: n, pp: 10 })) },
+    fight: { turn: 1, dynamax: { ready: false }, used: [] }, ...extra });
+  const tagsOf = (r: any) => JSON.stringify(r.menu.map((m: any) => m.tag ?? ''));
+  it('a mystery boss does not ask to save PP for the first legendary of its type', () => {
+    const me = find('Vileplume'), foe = find('Lycanroc', 'Midnight');
+    const steel = d.bosses.filter((b) => b.types.includes('steel')).map((b) => b.id);
+    const r = L.computeFight(mk(me, foe, { bosses: steel }), { me: me.id }, d, { moves: me.moves, me: me.id });
+    expect(tagsOf(r)).not.toMatch(/save PP for/);
+  });
+  it('weather and terrain set by an ability as the fight opens count, though the message was not read', () => {
+    const me = find('Politoed'), foe = find('Lycanroc', 'Midnight');
+    const fs = L.fightState(mk(me, foe), { me: me.id }, d);
+    expect(fs.field[0].t).toBe('Rain');
+    expect(fs.field[0].title).toMatch(/Politoed's Drizzle/);
+    const late = mk(me, foe); late.fight.turn = 7;
+    expect(L.fightState(late, { me: me.id }, d).field).toEqual([]);
+  });
+  it('says why one of two moves that make the same Max Move is chosen', () => {
+    for (const [name, form, pair] of [['Vileplume', '', ['Grassy Terrain', 'Toxic']], ['Lycanroc', '', ['Accelerock', 'Stone Edge']]] as const) {
+      const me = find(name, form), foe = find('Eldegoss');
+      const s = mk(me, foe); s.fight.dynamax = { ready: false, me_active: true } as any;
+      const r = L.computeFight(s, { me: me.id }, d, { moves: me.moves, me: me.id });
+      const t = tagsOf(r);
+      expect(t).toMatch(new RegExp(`same Max \\w+ as (${pair.join('|')})`));
+    }
+  });
+  it('explains each chip on hover', () => {
+    expect(L.chipHelp({ t: '+2 Atk' })).toMatch(/Attack ×2/);
+    expect(L.chipHelp({ t: 'Psychic Terrain' })).toMatch(/priority/);
+    expect(L.chipHelp({ t: 'paralyzed' })).toMatch(/Speed halved/);
+  });
+});
+
 describe('the damage check', () => {
   it('compares each measured hit with the calc, under the conditions the battle log gave', () => {
     const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');
