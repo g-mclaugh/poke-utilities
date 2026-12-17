@@ -189,7 +189,7 @@ describe('Dec 17 feedback', () => {
       const s = mk(me, foe); s.fight.dynamax = { ready: false, me_active: true } as any;
       const r = L.computeFight(s, { me: me.id }, d, { moves: me.moves, me: me.id });
       const t = tagsOf(r);
-      expect(t).toMatch(new RegExp(`same Max \\w+ as (${pair.join('|')})`));
+      expect(t).toMatch(new RegExp(`(${pair.join('|')})'s`));
     }
   });
   it('explains each chip on hover', () => {

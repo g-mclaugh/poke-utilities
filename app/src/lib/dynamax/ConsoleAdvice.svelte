@@ -161,7 +161,7 @@
         {#each fight.menu.filter((m: any) => m.label) as m, i (i)}
           {@const d = dmg(m)}
           <div class="row" class:best={m.pick} class:out={m.out}>
-            <div><div class="n">{m.label}{#if m.from} <span class="dm-note">({m.from})</span>{/if}</div><div class="dm-note">{m.out ? 'no PP left' : m.tag}</div></div>
+            <div><div class="n">{m.label}{#if m.from} <span class="dm-note">({m.from})</span>{/if}</div><div class="dm-note" title={m.out ? 'no PP left' : m.tag}>{m.out ? 'no PP left' : m.tag}</div></div>
             <div class="bar"><i style="width:{Math.round((m.score || 0) * 100)}%"></i></div>
             <div class="sc">{d[0]}<small>{d[1]}</small></div>
           </div>

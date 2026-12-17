@@ -226,7 +226,7 @@
         <button type="button" class="mv" class:pick={r.pick} class:sel={move === k} class:out={r.out} aria-pressed={move === k} onclick={() => (movePick = k)}>
           <span class="top"><TypeChip t={r.type} icon />{#if !iMax && r.tags.some((x) => x.startsWith('two-turn'))}<span class="two">2-TURN</span>{/if}{#if r.pick}<span class="best">BEST</span>{/if}</span>
           <span class="nm">{iMax ? (r.cat === 'status' ? 'Max Guard' : r.maxName ?? r.move) : r.move}</span>
-          <span class="sub"><span class:low={r.pp <= 2}>{#if iMax}{r.ppFrom}: {/if}{r.pp}/{r.ppMax} PP</span>{#if short(r.tags)} · {short(r.tags)}{/if}</span>
+          <span class="sub" title={r.tags.join(" · ")}><span class:low={r.pp <= 2}>{#if iMax}{r.ppFrom}: {/if}{r.pp}/{r.ppMax} PP</span>{#if short(r.tags)} · {short(r.tags)}{/if}</span>
         </button>
       {/each}
     </div>
