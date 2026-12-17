@@ -1,6 +1,6 @@
 import { Advisor } from './advisor';
 import { HP_FRAC, ROW_SIZES } from './types';
-import { FOE_HP } from './calc';
+import { FOE_HP, statsAt } from './calc';
 import { layoutLair } from './lair';
 import makeLogic from './logic.gen';
 import type { DexData } from './types';
@@ -18,10 +18,11 @@ export interface ConsoleLogic {
   computeScientist(s: any, ctl: any, data: DexData): any;
   computeTeam(s: any, ctl: any, data: DexData, foes: any, memo: any): any;
   kindsOf(s: any, ctl: any): any[];
+  fightState(s: any, ctl: any, data: DexData): { me: any[]; foe: any[]; field: any[]; order: any[]; trickRoom: boolean };
   damageCheck(obs: any[], data: DexData): { rows: any[]; used: number; factors: { normal: number; max: number }; counts: { normal: number; max: number } };
   ranksOf(s: any, ctl: any, id: string): { general: number; generalGrade: string; run: number | null; runGrade: string } | null;
 }
 /** One instance per viewer: the logic keeps its own small caches (the advisor, the last route it chose). */
 export function makeConsoleLogic(): ConsoleLogic {
-  return makeLogic({ Advisor, HP_FRAC, ROW_SIZES, FOE_HP, layoutLair });
+  return makeLogic({ Advisor, HP_FRAC, ROW_SIZES, FOE_HP, layoutLair, statsAt });
 }

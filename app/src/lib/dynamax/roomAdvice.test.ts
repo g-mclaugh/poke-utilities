@@ -40,6 +40,38 @@ describe('moves that do nothing the second time (Dec 16: Future Sight and Reflec
   });
 });
 
+describe('the fight state: stat changes and turn order from the battle log', () => {
+  it('orders by Speed with stages, paralysis and Tailwind, and lists each side\'s changes', () => {
+    const L = makeConsoleLogic(), me = find('Drednaw'), foe = find('Reshiram'), a = find('Thievul'), p = find('Bellossom'), i = find('Porygon');
+    const s: any = {
+      pick: { players: ['Ridley', 'Arthur', 'Peonia', 'Ivy'], picks: { Ridley: me.id, Arthur: a.id, Peonia: p.id, Ivy: i.id } }, party: [],
+      battle: { me: me.id, foe: foe.id },
+      fight: { turn: 4, weak: true, foe_status: 'par', weather: 'sun', used: [{ who: 'Peonia', move: 'Reflect', turn: 3 }],
+        mods: { stages: { ridley: { atk: 2, spe: -1 }, foe: { def: -1 } }, burned: ['ridley'], para: [], helped: [], screens: { light: 3 } } },
+    };
+    const ctl = { me: me.id };
+    const r = L.fightState(s, ctl, d);
+    expect(r.me.map((c: any) => c.t)).toEqual(['+2 Atk', '-1 Speed', 'burned', 'Reflect 4']);
+    expect(r.foe.map((c: any) => c.t)).toEqual(['-1 Def', 'paralyzed', 'Light Screen 3']);
+    expect(r.field.map((c: any) => c.t)).toEqual(['Sun']);
+    const spe = Object.fromEntries(r.order.map((o: any) => [o.name, o.spe]));
+    const foeRow = r.order.find((o: any) => o.foe);
+    expect(foeRow.twice).toBe(true);
+    s.fight.foe_status = null;
+    expect(Math.abs(L.fightState(s, ctl, d).order.find((o: any) => o.foe).spe - foeRow.spe * 2)).toBeLessThanOrEqual(1);   // paralysis halved it
+    expect(spe.Ridley).toBeLessThan(spe.Arthur);                  // -1 Speed
+    for (let k = 1; k < r.order.length; k++) expect(r.order[k - 1].spe).toBeGreaterThanOrEqual(r.order[k].spe);
+    // Tailwind doubles our side; Trick Room turns the order round
+    s.fight.used.push({ who: 'Arthur', move: 'Tailwind', turn: 4 });
+    const tw = L.fightState(s, ctl, d);
+    expect(Math.abs(tw.order.find((o: any) => o.name === 'Arthur').spe - spe.Arthur * 2)).toBeLessThanOrEqual(1);
+    s.fight.used.push({ who: 'Ivy', move: 'Trick Room', turn: 4 });
+    const trr = L.fightState(s, ctl, d);
+    expect(trr.trickRoom).toBe(true);
+    expect(trr.order[0].spe).toBeLessThanOrEqual(trr.order.at(-1).spe);
+  });
+});
+
 describe('the damage check', () => {
   it('compares each measured hit with the calc, under the conditions the battle log gave', () => {
     const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');
