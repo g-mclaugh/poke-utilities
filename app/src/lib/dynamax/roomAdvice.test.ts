@@ -72,6 +72,32 @@ describe('the fight state: stat changes and turn order from the battle log', () 
   });
 });
 
+describe('Speed abilities in the turn order', () => {
+  const L = makeConsoleLogic();
+  const room = (mods: any, weather: string | null) => {
+    const me = find('Golduck'), mate = find('Thievul'), foe = find('Reshiram');
+    return { pick: { players: ['Ridley', 'Arthur'], picks: { Ridley: me.id, Arthur: mate.id } }, party: [], battle: { me: me.id, foe: foe.id },
+      fight: { turn: 2, weather, used: [], mods: { stages: {}, burned: [], para: [], helped: [], screens: {}, ...mods } } };
+  };
+  const speOf = (r: any, name: string) => r.order.find((o: any) => o.name === name);
+  it('doubles Swift Swim in rain, unless the shockwave switched it off (back after a faint)', () => {
+    const ctl = { me: find('Golduck').id };
+    const dry = speOf(L.fightState(room({}, null), ctl, d), 'Ridley');
+    const wet = speOf(L.fightState(room({}, 'rain'), ctl, d), 'Ridley');
+    expect(Math.abs(wet.spe - dry.spe * 2)).toBeLessThanOrEqual(1);
+    expect(wet.why).toContain('Swift Swim ×2');
+    const off = speOf(L.fightState(room({ nullified: true, abil_back: [] }, 'rain'), ctl, d), 'Ridley');
+    expect(off.spe).toBe(dry.spe);
+    expect(off.why[0]).toMatch(/switched off by the shockwave/);
+    expect(speOf(L.fightState(room({ nullified: true, abil_back: ['ridley'] }, 'rain'), ctl, d), 'Ridley').spe).toBe(wet.spe);
+  });
+  it('doubles Unburden once the item is used up', () => {
+    const ctl = { me: find('Golduck').id };
+    const a0 = speOf(L.fightState(room({}, null), ctl, d), 'Arthur'), a1 = speOf(L.fightState(room({ item_gone: ['arthur'] }, null), ctl, d), 'Arthur');
+    expect(Math.abs(a1.spe - a0.spe * 2)).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('the damage check', () => {
   it('compares each measured hit with the calc, under the conditions the battle log gave', () => {
     const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');
