@@ -98,6 +98,30 @@ describe('Speed abilities in the turn order', () => {
   });
 });
 
+describe('the move advice uses the turn order\'s Speed', () => {
+  it('Avalanche hits harder when you move after the foe, by the turn order (Tailwind, Trick Room...), not plain Speed', () => {
+    const me = find('Abomasnow'), foe = find('Reshiram');
+    const base = { me, hp: 'full' as const, foe, turn: 2, dyn: 'unavailable' as const, allies: 3, humans: 0 };
+    const val = (beforeFoe: boolean | null) => A.adviseBattle({ ...base, beforeFoe }).rows.find((r: any) => r.move === 'Avalanche')!;
+    const after = val(false), before = val(true), plain = val(null);
+    expect(after.dmg!).toBeGreaterThan(before.dmg! * 1.3);   // 1.35x: the foe may hit someone else
+    // Abomasnow is slower than Reshiram: plain Speed says it moves after
+    expect(plain.dmg!).toBeCloseTo(after.dmg!, 6);
+  });
+  it('the console passes it from the same order the page shows', () => {
+    const L = makeConsoleLogic(), me = find('Abomasnow'), foe = find('Reshiram');
+    const s: any = { phase: 'battle', screen: 'battle', fight_no: 1, pick: { players: ['Ridley'], picks: { Ridley: me.id } }, party: [],
+      battle: { me: me.id, foe: foe.id, foe_hp: 1, hp: 1, hpmax: 1, moves: me.moves.map((n) => ({ name: n, shown: n, pp: 10 })) },
+      fight: { turn: 2, dynamax: { ready: false }, used: [], mods: { stages: {}, burned: [], para: [], helped: [], screens: {} } } };
+    const ctl = { me: me.id };
+    const dmgOf = (r: any) => { const m = r.menu.find((x: any) => /Avalanche/.test(x.label || '')); if (!m) throw new Error(JSON.stringify(r.menu.map((x: any) => x.label)) + ' ' + r.why); return m.dmg; };
+    const slow = dmgOf(L.computeFight(s, ctl, d, { moves: me.moves, me: me.id }));
+    s.fight.used.push({ who: 'Ridley', move: 'Trick Room', turn: 2 });
+    const tr = dmgOf(L.computeFight(s, ctl, d, { moves: me.moves, me: me.id }));
+    expect(slow).toBeGreaterThan(tr * 1.3);
+  });
+});
+
 describe('the damage check', () => {
   it('compares each measured hit with the calc, under the conditions the battle log gave', () => {
     const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');
