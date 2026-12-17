@@ -122,6 +122,33 @@ describe('the move advice uses the turn order\'s Speed', () => {
   });
 });
 
+describe('terrain in the damage and the move advice', () => {
+  const withMove = (mv: string) => d.rentals.find((m) => m.moves.includes(mv) && !m.types.includes('flying') && m.ability !== 'Levitate')!;
+  const ratio = (mon: any, mv: string, foe: any, terrain: string) => A.predictHit(mon.id, mv, foe.id, { terrain })!.frac / A.predictHit(mon.id, mv, foe.id)!.frac;
+  it('powers up the terrain\'s type for a grounded attacker, and the moves that change with it', () => {
+    const suicune = find('Suicune'), zapdos = find('Zapdos');
+    const rv = withMove('Rising Voltage');
+    const r2 = ratio(rv, 'Rising Voltage', suicune, 'electric');   // 1.3x the type, 2x on a grounded target (the formula's flat +2 is not doubled)
+    expect(r2).toBeGreaterThan(2.45); expect(r2).toBeLessThan(2.61);
+    expect(ratio(rv, 'Rising Voltage', zapdos, 'electric')).toBeCloseTo(1.3, 1);     // Zapdos flies: no 2x
+    expect(ratio(rv, 'Rising Voltage', suicune, 'psychic')).toBeCloseTo(1, 5);
+    const ef = ratio(withMove('Expanding Force'), 'Expanding Force', suicune, 'psychic');
+    expect(ef).toBeGreaterThan(1.85); expect(ef).toBeLessThan(1.96);
+    expect(ratio(find('Flygon'), 'Dragon Claw', suicune, 'misty')).toBeCloseTo(0.5, 2);   // the target is grounded (Flygon itself floats: no matter)
+  });
+  it('Psychic Terrain blocks priority moves on a grounded foe; Grassy Glide gains priority on Grassy Terrain', () => {
+    const qa = withMove('Quick Attack'), foe = find('Suicune');
+    const base = { hp: 'full' as const, foe, turn: 2, dyn: 'unavailable' as const, allies: 3, humans: 0 };
+    const row = A.adviseBattle({ ...base, me: qa, terrain: 'psychic' }).rows.find((r: any) => r.move === 'Quick Attack')!;
+    expect(row.tags[0]).toBe('fails: Psychic Terrain blocks priority moves');
+    expect(row.score).toBe(0);
+    const gg = withMove('Grassy Glide');
+    const tagsOf = (terrain: string | null) => A.adviseBattle({ ...base, me: gg, terrain }).rows.find((r: any) => r.move === 'Grassy Glide')!.tags;
+    expect(tagsOf('grassy').some((t: string) => t.startsWith('priority'))).toBe(true);
+    expect(tagsOf(null).some((t: string) => t.startsWith('priority'))).toBe(false);
+  });
+});
+
 describe('the damage check', () => {
   it('compares each measured hit with the calc, under the conditions the battle log gave', () => {
     const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');
