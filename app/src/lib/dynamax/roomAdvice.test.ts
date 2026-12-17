@@ -41,17 +41,31 @@ describe('moves that do nothing the second time (Dec 16: Future Sight and Reflec
 });
 
 describe('the damage check', () => {
-  it('compares each measured hit with the calc and leaves out what it cannot judge', () => {
+  it('compares each measured hit with the calc, under the conditions the battle log gave', () => {
     const L = makeConsoleLogic(), me = find('Cinccino'), foe = find('Eldegoss');
     const pr = A.predictHit(me.id, me.moves.find((n) => A.move(n).cat !== 'status')!, foe.id)!;
-    const obs = Array.from({ length: 6 }, (_, i) => ({ who: 'Kit', mon: me.id, move: pr.move, foe: foe.id, hp0: 0.9, hp1: 0.9 - pr.frac * 1.2, t: i }));
-    const r = L.damageCheck([...obs, { ...obs[0], crit: true, hp1: 0 }], d);
-    expect(r.rows.length).toBe(7);
-    expect(r.rows[6].skip).toBe('critical hit');
-    expect(r.counts.normal).toBe(6);
+    const obs = Array.from({ length: 6 }, (_, i) => ({ who: 'Kit', mon: me.id, move: pr.move, foe: foe.id, hp0: 0.9, hp1: 0.9 - pr.frac * 1.2, t: i, atk_st: {}, foe_st: {} }));
+    const crit = { ...obs[0], crit: true, hp1: 0.9 - pr.frac * 1.5 * 1.2 };
+    const r = L.damageCheck([...obs, crit, { ...obs[0], ko: true, hp1: 0 }], d);
+    expect(r.rows.length).toBe(8);
+    expect(r.rows[6].skip).toBe('');                     // a crit is predicted (1.5x), not left out
+    expect(r.rows[6].conds).toEqual(['crit']);
+    expect(r.rows[6].predicted).toBeCloseTo(pr.frac * 1.5, 6);
+    expect(r.rows[7].skip).toBe('finished the foe');
+    expect(r.counts.normal).toBe(7);
     expect(r.factors.normal).toBeCloseTo(1.2, 2);
-    expect(r.factors.max).toBe(1);                  // no Max Move hits: no change
-    expect(L.damageCheck(obs.slice(0, 3), d).factors.normal).toBe(1);   // fewer than 5 hits: no change yet
+    expect(r.factors.max).toBe(1);
+    expect(L.damageCheck(obs.slice(0, 3), d).factors.normal).toBe(1);
+  });
+  it('applies stat stages, burns, Helping Hand and screens', () => {
+    const me = find('Cinccino'), foe = find('Eldegoss'), mv = 'Tail Slap';
+    const base = A.predictHit(me.id, mv, foe.id)!.frac;
+    expect(A.predictHit(me.id, mv, foe.id, { atkStages: { atk: 2 } })!.frac / base).toBeCloseTo(2, 1);
+    expect(A.predictHit(me.id, mv, foe.id, { foeStages: { def: -1 } })!.frac / base).toBeCloseTo(1.5, 1);
+    expect(A.predictHit(me.id, mv, foe.id, { burned: true, helped: true })!.frac / base).toBeCloseTo(0.75, 5);
+    expect(A.predictHit(me.id, mv, foe.id, { screens: ['reflect'] })!.frac / base).toBeCloseTo(2732 / 4096, 5);
+    // a crit ignores your drops and the foe's boosts and screens
+    expect(A.predictHit(me.id, mv, foe.id, { crit: true, atkStages: { atk: -2 }, foeStages: { def: 2 }, screens: ['reflect'] })!.frac / base).toBeCloseTo(1.5, 5);
   });
   it('matches a Max Move to the move it came from', () => {
     const me = find('Raichu'), foe = find('Eldegoss');
