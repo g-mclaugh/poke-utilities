@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import Sprite from '#lib/components/Sprite.svelte';
+  import Sprite from '#lib/dynamax/Sprite.svelte';
+  import { monFile } from '#lib/dynamax/atlas';
   import { loadJSON } from '#lib/data';
   import { loadRoster } from '#lib/dex/roster';
   import type { RosterRow } from '#lib/dex/csv';
@@ -40,6 +41,7 @@
     const v = norm(sq);
     return roster.filter((r) => r.f !== 'f' && (!v || norm(r.n).includes(v) || String(r.d) === sq.trim())).slice(0, 8);
   });
+  const formLabel = $derived(roster.find((r) => r.d === mon.dex && r.f === (mon.form ?? ''))?.l ?? '');
   const rule = $derived(mon.dex ? genderRule(mon.dex, gtable) : 'pick');
   // entries saved before the battle details existed lack them: fill in blanks so the inputs below have something to bind to
   mon.level ??= null; mon.nature ??= ''; mon.ability ??= '';
@@ -69,9 +71,9 @@
       <h2 style="margin-top:0">{mon.id ? 'Edit Pokémon' : 'Add a Pokémon'}</h2>
       {#if !mon.dex}
         <input type="text" placeholder="Search a Pokémon by name or dex number…" bind:value={sq} use:autofocus />
-        <div class="sl">{#each species as r (r.k)}<button class="sug" onclick={() => pick(r)}><Sprite file="{r.d}.png" shiny={$shinyDefault} size={36} />{r.n}{r.f && r.f !== 'f' ? ` (form ${r.f})` : ''} <small>#{r.d}</small></button>{/each}</div>
+        <div class="sl">{#each species as r (r.k)}<button class="sug" onclick={() => pick(r)}><Sprite file={monFile(r.d, r.f)} shiny={$shinyDefault} size={36} />{r.n}{r.l ? ` (${r.l})` : r.f && r.f !== 'f' ? ` (form ${r.f})` : ''} <small>#{r.d}</small></button>{/each}</div>
       {:else}
-        <div class="who"><Sprite file="{mon.dex}.png" shiny={mon.shiny} size={64} /><div><b>{mon.species}</b> <small>#{mon.dex}</small>{#if already}<br /><small class="dup">You already have {already} of this one. Fine for a duplicate; check you are not adding it twice.</small>{/if}{#if !mon.id}<br /><button class="lnk" onclick={() => { mon.dex = 0; mon.species = ''; }}>change</button>{/if}</div></div>
+        <div class="who"><Sprite file={monFile(mon.dex, mon.form)} shiny={mon.shiny} size={64} /><div><b>{mon.species}</b>{#if formLabel} <small>({formLabel})</small>{/if} <small>#{mon.dex}</small>{#if already}<br /><small class="dup">You already have {already} of this one. Fine for a duplicate; check you are not adding it twice.</small>{/if}{#if !mon.id}<br /><button class="lnk" onclick={() => { mon.dex = 0; mon.species = ''; }}>change</button>{/if}</div></div>
         <label class="ck"><input type="checkbox" bind:checked={mon.shiny} /> ✨ Shiny</label>
         <label class="fld">Nickname<input type="text" bind:value={mon.nickname} placeholder="Optional" maxlength="30" /></label>
         <div class="fld">Gender

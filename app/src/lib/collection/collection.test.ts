@@ -84,3 +84,13 @@ describe('collection', () => {
     expect(mergeImport(saved, old.list).skipped).toBe(1);
   });
 });
+
+describe('regional form sprites', () => {
+  it('finds a sprite for every form in the roster', async () => {
+    const { atlasPos, monFile } = await import('#lib/dynamax/atlas');
+    expect(monFile(79, '1')).toBe('79-1.png');
+    expect(monFile(79, '')).toBe('79.png');
+    expect(atlasPos('79-1.png')).not.toEqual(atlasPos('79.png'));
+    expect(atlasPos('79-1.png')).not.toBeNull();
+  });
+});

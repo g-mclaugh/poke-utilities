@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Sprite from '#lib/components/Sprite.svelte';
+  import Sprite from '#lib/dynamax/Sprite.svelte';
+  import { monFile } from '#lib/dynamax/atlas';
   import MonPeek from '#lib/components/MonPeek.svelte';
   import { dexMon } from '#lib/peek';
   import { page } from '$app/state';
@@ -228,7 +229,7 @@
         {@const isSel = picked.has(m.id)}
         <div class="mon" class:sel={isSel} role="button" tabindex="0" onclick={() => (selecting ? pick(m.id) : edit(m))} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), selecting ? pick(m.id) : edit(m))}>
           {#if selecting}<span class="chk" aria-hidden="true">{isSel ? '☑' : '☐'}</span>{:else}<button class="star" class:on={m.fav} title="Favorite" aria-label="Favorite" aria-pressed={m.fav} onclick={(e) => { e.stopPropagation(); toggleFav(m.id); }}>★</button>{/if}
-          <MonPeek mark={false} mon={dexMon(m.dex, m.species)}><Sprite file="{m.dex}.png" shiny={m.shiny !== false} size={120} /></MonPeek>
+          <MonPeek mark={false} mon={{ ...dexMon(m.dex, m.species), file: monFile(m.dex, m.form) }}><Sprite file={monFile(m.dex, m.form)} shiny={m.shiny !== false} size={120} /></MonPeek>
           {#if m.shiny !== false}<span class="sh" title="Shiny">✨</span>{/if}
           <b class="nm">{m.nickname || m.species}{#if m.gender && m.gender !== 'N'} <span class="g {m.gender}">{SYM[m.gender]}</span>{/if}</b>
           {#if m.nickname}<small>{m.species}{m.form ? ` · form ${m.form}` : ''}</small>{/if}

@@ -50,10 +50,18 @@ export const NATURES: Record<string, [string, string]> = {
 export const NATURE_LIST = Object.keys(NATURES).sort();
 export const natureHint = (n: string) => { const v = NATURES[n]; return !v ? '' : v[0] ? `+${v[0]}, −${v[1]}` : 'neutral'; };
 /** The "Game caught in" choices, always written out in full. */
-export const GAMES = ['X/Y', 'Omega Ruby/Alpha Sapphire', 'Sun/Moon', 'Ultra Sun/Ultra Moon', 'Sword/Shield', "Let's Go Pikachu/Eevee", 'Brilliant Diamond/Shining Pearl', 'Legends: Arceus', 'Scarlet/Violet', 'Legends: Z-A', 'Other'];
+export const GAMES = ['Red/Blue/Yellow', 'Gold/Silver/Crystal', 'Ruby/Sapphire/Emerald', 'FireRed/LeafGreen', 'Diamond/Pearl/Platinum', 'HeartGold/SoulSilver', 'Black/White', 'Black 2/White 2', 'X/Y', 'Omega Ruby/Alpha Sapphire', 'Sun/Moon', 'Ultra Sun/Ultra Moon', 'Sword/Shield', "Let's Go Pikachu/Eevee", 'Brilliant Diamond/Shining Pearl', 'Legends: Arceus', 'Scarlet/Violet', 'Legends: Z-A', 'Other'];
 /** Older and short spellings of each game (matched ignoring case, spaces, colons and "Pokémon"), so entries saved or imported
  *  before the names were written out in full still group and filter with the new ones. */
 const GAME_ALIASES: Record<string, string[]> = {
+  'Red/Blue/Yellow': ['RBY', 'RB', 'Red', 'Blue', 'Yellow', 'Red and Blue', 'Red & Blue'],
+  'Gold/Silver/Crystal': ['GSC', 'GS', 'Gold', 'Silver', 'Crystal', 'Gold and Silver', 'Gold & Silver'],
+  'Ruby/Sapphire/Emerald': ['RSE', 'RS', 'Ruby', 'Sapphire', 'Emerald', 'Ruby and Sapphire', 'Ruby & Sapphire'],
+  'FireRed/LeafGreen': ['FRLG', 'FR/LG', 'FireRed', 'LeafGreen', 'Fire Red', 'Leaf Green', 'FireRed and LeafGreen'],
+  'Diamond/Pearl/Platinum': ['DPPt', 'DPP', 'DP', 'Diamond', 'Pearl', 'Platinum', 'Diamond and Pearl'],
+  'HeartGold/SoulSilver': ['HGSS', 'HG/SS', 'HeartGold', 'SoulSilver', 'Heart Gold', 'Soul Silver', 'HeartGold and SoulSilver'],
+  'Black/White': ['BW', 'B/W', 'Black', 'White', 'Black and White', 'Black & White'],
+  'Black 2/White 2': ['B2W2', 'BW2', 'B2/W2', 'Black 2', 'White 2', 'Black 2 and White 2'],
   'X/Y': ['XY', 'X', 'Y', 'X and Y', 'X & Y'],
   'Omega Ruby/Alpha Sapphire': ['ORAS', 'OR/AS', 'OR', 'Omega Ruby', 'Alpha Sapphire', 'Omega Ruby and Alpha Sapphire', 'Omega Ruby & Alpha Sapphire'],
   'Sun/Moon': ['SM', 'S/M', 'SuMo', 'Sun', 'Moon', 'Sun and Moon', 'Sun & Moon'],
