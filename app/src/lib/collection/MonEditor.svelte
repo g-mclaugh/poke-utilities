@@ -94,7 +94,7 @@
         </div>
         <label class="fld">Tag <small>(optional, shown in the corner of its dex slot)</small><input type="text" bind:value={mon.tag} placeholder="e.g. SV box, trade" maxlength="12" /></label>
         <label class="ck"><input type="checkbox" bind:checked={mon.event} /> Event / Not-OT (a distribution, gift or trade, not caught by you)</label>
-        <label class="fld">OT <small>(original trainer, optional)</small><input type="text" bind:value={mon.ot} maxlength="12" placeholder={$trainerName || 'Set your trainer name above to fill this in automatically'} /></label>
+        <label class="fld">OT <small>(original trainer, optional)</small><input type="text" bind:value={mon.ot} maxlength="12" placeholder={$trainerName || 'Set your trainer name in Settings to fill this in automatically'} /></label>
         <div class="fld">Mark <small>(a Pokémon can carry one)</small><Combo bind:value={mon.mark} empty="None" label="Mark" groups={MARK_GROUPS.map(([label, items]) => ({ label, items }))} /></div>
         <details class="fld rbx" open={hasBattle}><summary>Battle details <small>(optional: level, nature, IVs, ability, moves)</small></summary>
           <div class="two">

@@ -32,6 +32,8 @@ export class Dex {
   rtab = $state<'region' | 'game'>('region');
   kind = $state<'shiny' | 'reg'>('reg');
   /** regular dexes and shiny-only copies: 'show' counts them and shows the shiny picture, 'count' counts them with the regular picture, 'off' does not count them */
+  /** National Dex: may a regional form (Alolan Persian) fill the slot of its Pokémon when you have no regular one? */
+  natRegional = $state(true);
   regShiny = $state<'show' | 'count' | 'off'>('show');
   scope = $state('home');
   evtBy = $state<Record<string, boolean>>({});
@@ -77,11 +79,11 @@ export class Dex {
   });
   list = $derived(this.model ? viewList(this.model, this.view, this.scope) : []);
   /** per-slot status, filled in as slots are drawn and thrown away when anything it depends on changes */
-  private statuses = $derived.by(() => { void [this.progress, this.assignment, this.model, this.scope, this.kind, this.regShiny, this.roster]; return new Map<Entry, Status>(); });
+  private statuses = $derived.by(() => { void [this.progress, this.assignment, this.model, this.scope, this.kind, this.regShiny, this.natRegional, this.roster]; return new Map<Entry, Status>(); });
 
   /** the collection entries that fill a National Dex slot: any form of that dex number the current dex's rules allow, favorites and oldest first */
   natMons(e: Entry): Mon[] {
-    return (this.logByKey[e.key] ?? []).filter((m) => this.kindOk(m) && (this.evtOn(this.scope) || !m.event) && locOk(m, this.scope, this.where))
+    return (this.logByKey[e.key] ?? []).filter((m) => this.kindOk(m) && (this.natRegional || !this.formMark(m)) && (this.evtOn(this.scope) || !m.event) && locOk(m, this.scope, this.where))
       // the Pokémon's own form first, a regional form only when nothing else fills the slot; in a regular dex a regular copy before a shiny one
       .sort((a, b) => (a.form ? 1 : 0) - (b.form ? 1 : 0) || (this.kind === 'reg' ? (a.shiny === false ? 0 : 1) - (b.shiny === false ? 0 : 1) : 0) || (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || (a.added || 0) - (b.added || 0));
   }
@@ -177,6 +179,7 @@ export class Dex {
       if (u.quick) this.quick = true;
       if (u.rtab === 'game') this.rtab = 'game';
       if (u.kind === 'reg' || u.kind === 'shiny') this.kind = u.kind;
+      if (u.natRegional === false) this.natRegional = false;
       if (u.regShiny === 'count' || u.regShiny === 'off') this.regShiny = u.regShiny;
       if (u.evtBy && typeof u.evtBy === 'object') this.evtBy = u.evtBy;
       if (u.evt === false) this.evtBy = { ...this.evtBy, home: false };
@@ -201,7 +204,7 @@ export class Dex {
   }
   loadSet() { this.progress = loadProgress(this.kind, this.scope); }
   saveUi() {
-    try { localStorage.setItem(UI_KEY, JSON.stringify({ view: this.view, mode: this.mode, quick: this.quick, rtab: this.rtab, kind: this.kind, regShiny: this.regShiny, scope: this.scope, evtBy: this.evtBy, sep: this.sep, dx: this.dx, fill: this.fill, order: this.order })); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(UI_KEY, JSON.stringify({ view: this.view, mode: this.mode, quick: this.quick, rtab: this.rtab, kind: this.kind, regShiny: this.regShiny, natRegional: this.natRegional, scope: this.scope, evtBy: this.evtBy, sep: this.sep, dx: this.dx, fill: this.fill, order: this.order })); } catch { /* storage unavailable */ }
   }
   private savePins() { try { localStorage.setItem(PIN_KEY, JSON.stringify(this.pins)); } catch { /* storage unavailable */ } }
 

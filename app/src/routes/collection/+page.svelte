@@ -6,7 +6,7 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { collection, collectionMeta, markBackedUp, saveMon, toggleFav, bulkUpdate, bulkRemove, shinyDefault, trainerName, newMon, newMonRemembered } from '#lib/collection/store';
+  import { collection, collectionMeta, markBackedUp, saveMon, toggleFav, bulkUpdate, bulkRemove, trainerName, newMon, newMonRemembered } from '#lib/collection/store';
   import { GAMES, HOME, LOCATION_GROUPS, OTHER_LOCATIONS, locationGame, normalizeGame, type Mon } from '#lib/collection/types';
   import { buildCollectionCsv, readCollectionCsv, mergeImport } from '#lib/collection/io';
   import MonEditor from '#lib/collection/MonEditor.svelte';
@@ -15,6 +15,7 @@
   import { loadRoster } from '#lib/dex/roster';
   import { needsGender, rosterSlots } from '#lib/dex/fill';
   import { onMount } from 'svelte';
+  import SettingsDialog from '#lib/components/SettingsDialog.svelte';
 
   let q = $state('');
   let sort = $state<'recent' | 'dex' | 'name'>('dex');
@@ -66,6 +67,7 @@
     return { total: l.length, shiny: l.filter((m) => m.shiny !== false).length, fav: l.filter((m) => m.fav).length, species: new Set(l.map((m) => m.dex)).size, at: [...at].sort((a, b) => b[1] - a[1]) };
   });
 
+  let settings = $state(false);
   function edit(m: Mon) { editing = { ...m, shiny: m.shiny !== false, mark: m.mark ?? '', ribbons: [...(m.ribbons ?? [])], ot: m.ot ?? '', location: m.location ?? '' }; }
   function add() { editing = newMonRemembered(); }
   // "?add=<dex>&form=<n>&shiny=0" (used by other pages) opens the form on a chosen Pokémon
@@ -177,8 +179,7 @@
   {/if}
   {#if menu}
     <div class="panel">
-      <label>Trainer name<input type="text" class="tn" bind:value={$trainerName} maxlength="12" placeholder="for OT" /></label>
-      <label class="ck2"><input type="checkbox" bind:checked={$shinyDefault} /> New ones are shiny (off = regular)</label>
+      <button class="pill" onclick={() => (settings = true)} title="Trainer name (OT tag) and new-entry defaults, shared with My dex">⚙ Settings{$trainerName ? ` · ${$trainerName}` : ''}</button>
       <span class="grow"></span>
       <span class="note">{$collectionMeta.lastBackup ? `Last backup ${ago($collectionMeta.lastBackup)}` : 'Not backed up yet'}</span>
       <button class="pill" onclick={download} disabled={!$collection.length}>⬇ Backup (CSV)</button>
@@ -186,6 +187,7 @@
       <button class="pill bad" onclick={() => (clearing = true)} disabled={!$collection.length}>🗑 Clear collection</button>
     </div>
   {/if}
+  {#if settings}<SettingsDialog onclose={() => (settings = false)} />{/if}
   {#if clearing}
     <div class="card clr" role="alertdialog" aria-label="Clear your collection?">
       <b>Delete all {$collection.length} Pokémon from your collection?</b>
@@ -270,7 +272,6 @@
   .find { flex: 0 1 280px; min-width: 180px; padding: 10px 16px; border-radius: 999px; border: 0; background: rgba(255,255,255,.07); color: var(--txt); font: inherit; }
   .panel { display: flex; gap: 12px 16px; align-items: flex-end; flex-wrap: wrap; padding: 14px 16px; margin: 6px 0; border-radius: 16px; background: rgba(255,255,255,.045); }
   .panel label { display: grid; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); font-weight: 700; }
-  .panel .ck2 { display: flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--txt); }
   .panel select, .tn { padding: 8px 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.09); color: var(--txt); font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; }
   .tn { width: 110px; }
   .bulk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; border-color: var(--acc); position: sticky; top: calc(var(--topbar-h, 52px) + 4px); z-index: 20; }
