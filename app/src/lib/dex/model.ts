@@ -59,7 +59,8 @@ export function stat(j: string | null | undefined): Stat {
 
 /** What a slot looks like: in Home, kept in a game / elsewhere, a pre-evolution still to evolve, or missing. */
 export type SlotClass = 'have' | 'game' | 'evo' | 'miss';
-export interface Status { cls: SlotClass; text: string; tag: string }
+/** `show`: the slot of a different form that fills a National Dex slot (so its picture is shown); `shiny`: only shiny copies fill this slot of a regular dex */
+export interface Status { cls: SlotClass; text: string; tag: string; show?: Entry; shiny?: boolean }
 
 /* ---------- model ---------- */
 export interface Entry {

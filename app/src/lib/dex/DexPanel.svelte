@@ -38,8 +38,8 @@
       <button class="ib" type="button" aria-label="Close" onclick={() => (dex.sel = null)}>✕</button>
     </div>
     <div class="pb">
-      <div class="hero" data-st={st.cls}><DexSprite {e} size={132} kind={dex.kind} cols={m.atlas.cols} rows={m.atlas.rows} ghost={st.cls === 'miss'} /></div>
-      <h3>{e.label}</h3>
+      <div class="hero" data-st={st.cls}><DexSprite e={st.show ?? e} size={132} kind={dex.spriteKind(st)} cols={m.atlas.cols} rows={m.atlas.rows} ghost={st.cls === 'miss'} /></div>
+      <h3>{(st.show ?? e).label}</h3>
       <div class="pm">#{e.dex} · Box {e.box} · Row {e.row} · Slot {e.slot}</div>
       <div class="pm"><b>{st.text}</b></div>
       <div class="ptypes">{#each e.types as t (t)}<span class="tp" style="--tcol:{TCOL[t] ?? '#888'};--tink:{typeInk(t)}"><img src={asset(`types/${t.toLowerCase()}.png`)} alt="" width="16" height="16" />{t}</span>{/each}</div>

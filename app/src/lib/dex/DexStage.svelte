@@ -32,7 +32,7 @@
         {@const s = dex.statusOf(e)}
         <button type="button" class="card" class:selc={dex.sel === e} data-st={s.cls} onclick={() => click(e)} title={slotLabel(e)}>
           {#if s.tag}<span class="tag">{s.tag}</span>{/if}
-          <DexSprite {e} size={72} kind={dex.kind} cols={m.atlas.cols} rows={m.atlas.rows} ghost={s.cls === 'miss'} />
+          <DexSprite e={s.show ?? e} size={72} kind={dex.spriteKind(s)} cols={m.atlas.cols} rows={m.atlas.rows} ghost={s.cls === 'miss'} />
           <span class="nm">{e.label}</span><span class="sb">#{e.dex}</span>
         </button>
       {/each}
@@ -57,7 +57,7 @@
               {:else}
                 {@const st = dex.statusOf(c.e)}
                 <button type="button" class="slot" class:dim={filt && !hitSet.has(c.e)} class:na={na(c.e)} class:selc={dex.sel === c.e} data-st={st.cls} title="{c.e.label} #{c.e.dex}{na(c.e) ? ` · not in ${gameLabel(dex.f.game)}` : ''}" aria-label={slotLabel(c.e)} onclick={() => click(c.e)}>
-                  {#if !na(c.e)}<DexSprite e={c.e} kind={dex.kind} cols={m.atlas.cols} rows={m.atlas.rows} ghost={st.cls === 'miss'} />{/if}
+                  {#if !na(c.e)}<DexSprite e={st.show ?? c.e} kind={dex.spriteKind(st)} cols={m.atlas.cols} rows={m.atlas.rows} ghost={st.cls === 'miss'} />{/if}
                   {#if st.tag && !na(c.e)}<span class="tag">{st.tag}</span>{/if}
                 </button>
               {/if}

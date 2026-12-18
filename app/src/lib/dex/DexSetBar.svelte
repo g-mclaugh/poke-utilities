@@ -25,6 +25,15 @@
       {#each GAMES as g (g.id)}<option value={g.id}>Only {g.label}</option>{/each}
     </select>
   </label>
+  {#if dex.kind === 'reg'}
+    <label class="f">Shiny-only copies
+      <select value={dex.regShiny} onchange={(e) => { dex.regShiny = e.currentTarget.value as 'show' | 'count' | 'off'; dex.saveUi(); }} aria-label="How shiny copies count in a regular dex">
+        <option value="show">Count them, show the shiny</option>
+        <option value="count">Count them, show regular</option>
+        <option value="off">Do not count them</option>
+      </select>
+    </label>
+  {/if}
   <button type="button" class="chip rules" onclick={onrules} title="Choose where this dex looks for your Pokémon">⚙ Counts: <b>{whereText}{dex.claim ? ' · once each' : ''}</b></button>
   <button type="button" class="chip" disabled={!dex.model} onclick={onshare} title="Make a picture of this dex to copy, save or send">📷 Share</button>
   {#if dex.legacyCount > 0 || dex.progress.snaps.length}<button type="button" class="chip" onclick={onbackup} title="Backup and restore points for dex progress saved the old way">Old progress backup</button>{/if}
