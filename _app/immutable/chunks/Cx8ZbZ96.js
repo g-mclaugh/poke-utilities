@@ -1,0 +1,1 @@
+import{n as e}from"./BaZcDfqv.js";import{at as t}from"./mIMnEoQE.js";import{r as n}from"./B-afC7L_.js";var r=e=>e&&e!==`other`&&n.some(t=>t.id===e)?e:null;function i(n){t(()=>{try{let t=new URL(location.href);for(let[e,r]of Object.entries(n))r?t.searchParams.set(e,r):t.searchParams.delete(e);t.href!==location.href&&e(t,{})}catch{}})}export{i as n,r as t};

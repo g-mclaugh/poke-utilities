@@ -21,13 +21,14 @@ export const gameShort = (id: string) => GAMES.find((g) => g.id === id)?.short ?
 
 /** VIEWS[0] must stay 'lf': it is the master list every other list points into. Display order is VIEW_ORDER. */
 export const VIEWS = [
+  { id: 'nat', label: 'Shiny National Dex', desc: 'One slot for every dex number. Any form of that Pokémon fills it: the regular form or a regional form like Alolan, Galarian, Hisuian or Paldean.' },
   { id: 'lf', label: 'Shiny Dimorphic Living Form Dex', desc: 'The Living Form Dex plus a separate slot for each Pokémon whose male and female look different.' },
   { id: 'lite', label: 'Shiny Living Form Dex', desc: 'Every Pokémon with its pre-evolutions, regional forms and special forms like Alcremie flavors. Male and female are not tracked separately.' },
   { id: 'living', label: 'Shiny Living Dex', desc: 'One of every Pokémon and each of its pre-evolutions, with regional forms. No special forms or gender differences.' },
   { id: 'ffform', label: 'Shiny Final Form Dex', desc: 'Only the final evolution of every Pokémon, with regional forms and special forms.' }
 ] as const;
 export type ViewId = (typeof VIEWS)[number]['id'];
-export const VIEW_ORDER: ViewId[] = ['living', 'lite', 'ffform', 'lf'];
+export const VIEW_ORDER: ViewId[] = ['nat', 'living', 'lite', 'ffform', 'lf'];
 
 export const TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
 export const TCOL: Record<string, string> = { Normal: '#A8A77A', Fire: '#EE8130', Water: '#6390F0', Electric: '#F7D02C', Grass: '#7AC74C', Ice: '#96D9D6', Fighting: '#C22E28', Poison: '#A33EA1', Ground: '#E2BF65', Flying: '#A98FF3', Psychic: '#F95587', Bug: '#A6B91A', Rock: '#B6A136', Ghost: '#735797', Dragon: '#6F35FC', Dark: '#705746', Steel: '#B7B7CE', Fairy: '#D685AD' };
@@ -90,6 +91,33 @@ export interface Model {
   atlas: { cols: number; rows: number };
   availBy: DexData['avail'];
   cache: Map<string, unknown>;
+  /** every slot of the other lists, by dex number: the National Dex slot of that number is in a game if any of them is */
+  natSibs: Map<number, Entry[]>;
+}
+
+/** The National Dex's slots are not progress keys of their own: they are `nat-0001` and are filled by any collection entry of that dex number. */
+export const isNat = (e: Pick<Entry, 'key'>) => e.key.startsWith('nat-');
+export const natKey = (dex: number) => 'nat-' + ('0000' + dex).slice(-4);
+const REGIONAL = /^(alolan|galarian|hisuian|paldean)/i;
+/** a regional form of a Pokémon (Alolan Vulpix and so on), as opposed to the Pokémon itself */
+export const isRegionalForm = (e: Pick<Entry, 'form' | 'key'>) => !isNat(e) && REGIONAL.test(e.form);
+
+/** One slot per dex number, laid out in dex order, 30 to a box. Each takes the look (sprite, types) of that number's regular form. */
+function buildNat(src: Entry[]): { list: Entry[]; sibs: Map<number, Entry[]> } {
+  const sibs = new Map<number, Entry[]>();
+  for (const e of src) { const a = sibs.get(e.dexN); if (a) a.push(e); else sibs.set(e.dexN, [e]); }
+  const rank = (e: Entry) => (REGIONAL.test(e.form) ? 3 : e.g ? 2 : e.f ? 1 : 0);
+  const list: Entry[] = [];
+  for (const d of [...sibs.keys()].sort((a, b) => a - b)) {
+    const base = [...sibs.get(d)!].sort((a, b) => rank(a) - rank(b) || a.i - b.i)[0];
+    const n = list.length;
+    list.push({
+      ...base, i: n + 1, key: natKey(d), master: false, form: '', f: '', g: '', formName: '', label: base.name,
+      page: Math.floor(n / 900) + 1, box: Math.floor(n / 30) + 1, no: (n % 30) + 1, row: Math.floor((n % 30) / 6) + 1, slot: (n % 6) + 1,
+      hay: `${base.name} ${natKey(d)} ${base.dex} ${d}`.toLowerCase()
+    });
+  }
+  return { list, sibs };
 }
 
 function parseTab(vals: string[][], master: boolean, sprIdx: Map<string, number>, cols: number, tmap: Map<string, string[]>): Entry[] {
@@ -138,13 +166,15 @@ export function buildModel(D: DexData): Model {
   const sprIdx = new Map<string, number>();
   D.atlas.stems.forEach((s, i) => sprIdx.set(s, i));
   const views = {} as Record<ViewId, Entry[]>;
-  for (const v of VIEWS) views[v.id] = parseTab(D.tabs[v.id] ?? [], v.id === 'lf', sprIdx, D.atlas.cols, tmap);
+  for (const v of VIEWS) if (v.id !== 'nat') views[v.id] = parseTab(D.tabs[v.id] ?? [], v.id === 'lf', sprIdx, D.atlas.cols, tmap);
   if (!views.lf.length) throw new Error('The dex data is empty.');
+  const nat = buildNat(views.lf);
+  views.nat = nat.list;
   const keys = new Set<string>();
-  for (const v of VIEWS) for (const e of views[v.id]) keys.add(e.key);
+  for (const v of VIEWS) if (v.id !== 'nat') for (const e of views[v.id]) keys.add(e.key);
   const alolan = new Set<number>();
   for (const e of views.lf) if (/alolan/i.test(e.form)) alolan.add(e.dexN);
-  return { views, keys, alolan, atlas: { cols: D.atlas.cols, rows: D.atlas.rows }, availBy: D.avail, cache: new Map() };
+  return { views, keys, alolan, atlas: { cols: D.atlas.cols, rows: D.atlas.rows }, availBy: D.avail, cache: new Map(), natSibs: nat.sibs };
 }
 
 /** The gender a slot of the dimorphic dex is for: the female slot ('…-f') is female and its regular sibling is male.
@@ -175,6 +205,7 @@ function formKind(e: Entry): string {
 }
 /** The game's own Pokédex number for this entry ('' when it is not in that game). SwSh, PLA, SV, BDSP and PLZA come from the sheet's dex columns; the rest from the availability table. */
 export function avail(m: Model, e: Entry, gid: string): string {
+  if (isNat(e)) { for (const s of m.natSibs.get(e.dexN) ?? []) { const v = avail(m, s, gid); if (v) return v; } return ''; }
   const g = GAMES.find((x) => x.id === gid);
   if (!g) return '';
   if (g.sheet) return String(e.games[g.sheet] ?? '').trim();

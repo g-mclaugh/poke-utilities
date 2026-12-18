@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { GAMES, REGIONS, VIEWS, gameLabel } from './model';
+  import { GAMES, REGIONS, VIEWS, isRegionalForm } from './model';
   import type { Dex } from './dex.svelte';
   let { dex }: { dex: Dex } = $props();
   const fmt = (n: number) => n.toLocaleString('en-US');
@@ -9,11 +9,15 @@
   const byGame = $derived(dex.rtab === 'game' && home);
   const label = $derived(VIEWS.find((v) => v.id === dex.view)!.label.replace(dex.kind === 'reg' ? /^Shiny / : /^$/, ''));
   const tiles = $derived.by(() => {
-    if (byGame) return GAMES.map((g) => ({ id: g.id, name: g.short, sub: `${fmt(dex.counts(dex.list.filter((e) => dex.availIn(e, g.id))).miss)} to go`, title: g.label, c: dex.counts(dex.list.filter((e) => dex.availIn(e, g.id))) }));
+    if (byGame) return GAMES.map((g) => ({ id: g.id, name: g.short, sub: `${fmt(dex.counts(dex.list.filter((e) => dex.availIn(e, g.id))).miss)} to go`, title: g.label, c: dex.counts(dex.list.filter((e) => dex.availIn(e, g.id))), forms: null as null | ReturnType<typeof dex.counts> }));
     const by = new Map<string, typeof dex.list>();
     for (const r of REGIONS) by.set(r.id, []);
     for (const e of dex.list) { if (home && dex.f.game && !dex.availIn(e, dex.f.game)) continue; if (e.region) by.get(e.region)!.push(e); }
-    return REGIONS.filter((r) => by.get(r.id)!.length).map((r) => ({ id: r.id, name: r.name, sub: `Gen ${r.gen}`, title: r.name, c: dex.counts(by.get(r.id)!) }));
+    // the Pokémon of each generation are counted on their own; regional forms (Alolan Vulpix is #37) get a second count
+    return REGIONS.filter((r) => by.get(r.id)!.length).map((r) => {
+      const all = by.get(r.id)!, forms = all.filter(isRegionalForm);
+      return { id: r.id, name: `Gen ${r.gen}`, sub: r.name, title: r.name, c: dex.counts(forms.length ? all.filter((e) => !isRegionalForm(e)) : all), forms: forms.length ? dex.counts(forms) : null };
+    });
   });
   const bar = (k: { have: number; game: number; evo: number; total: number }) => { const t = k.total || 1; return [[k.have / t, 'var(--gold)'], [k.game / t, 'var(--teal)'], [k.evo / t, 'var(--evo)']] as const; };
   function pick(id: string) { if (byGame) dex.f.game = dex.f.game === id ? '' : id; else dex.f.region = dex.f.region === id ? '' : id; }
@@ -49,12 +53,14 @@
         <div class="rp">{pc}<small>%</small></div>
         <div class="m">{#each bar(t.c) as [w, col]}<i style="width:{w * 100}%;background:{col}"></i>{/each}</div>
         <div class="rc">{fmt(t.c.caught)} / {fmt(t.c.total)}</div>
+        {#if t.forms}<div class="rc rf">+ {fmt(t.forms.caught)} / {fmt(t.forms.total)} regional forms</div>{/if}
       </button>
     {/each}
   </div>
 </section>
 
 <style>
+  .rf { opacity: 0.8; font-size: 11px; }
   .sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: center; margin: 12px 0; padding: 22px 26px; background: var(--panel); border: 0; border-radius: 24px; }
   .big { color: var(--pink); font-size: clamp(40px, 7vw, 64px); font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
   .big small { font-size: 0.38em; color: var(--mut); font-weight: 500; letter-spacing: 0; margin-left: 6px; }

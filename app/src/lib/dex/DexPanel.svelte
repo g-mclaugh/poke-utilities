@@ -1,6 +1,6 @@
 <script lang="ts">
   import DexSprite from './DexSprite.svelte';
-  import { GAMES, TCOL, gameLabel, typeInk, type Entry } from './model';
+  import { GAMES, TCOL, gameLabel, isNat, typeInk, type Entry } from './model';
   import { locOk, slotKeys } from './fill';
   import { asset } from '#lib/config';
   import { HOME, type Mon } from '#lib/collection/types';
@@ -11,7 +11,7 @@
   const nav = $derived(dex.filtered);
   const ix = $derived(e ? nav.indexOf(e) : -1);
   const m = $derived(dex.model);
-  const keys = $derived(e ? slotKeys(e.key, e.master) : []);
+  const keys = $derived(e ? (isNat(e) ? [e.key] : slotKeys(e.key, e.master)) : []);
   const A = $derived(dex.assignment.by[dex.scope] ?? {});
   const pins = $derived(dex.pins[dex.scope] ?? {});
   const split = $derived.by(() => {
@@ -47,12 +47,12 @@
       <div class="pg">{#each GAMES as g (g.id)}{@const v = dex.availIn(e, g.id)}<div class:na={!v} title={g.label}>{g.short}<b>{v || 'none'}</b></div>{/each}</div>
 
       <div class="lab">In your collection</div>
-      {#if split.cands.length && dex.fill === 'manual' && !split.cands.some((c) => A[c.k])}<p class="note">Fill is set to "Only the ones I choose", so pick one with "Use this".</p>{/if}
+      {#if !isNat(e) && split.cands.length && dex.fill === 'manual' && !split.cands.some((c) => A[c.k])}<p class="note">Fill is set to "Only the ones I choose", so pick one with "Use this".</p>{/if}
       {#if !split.cands.length}
         <p class="note">Nothing in your collection fills this slot{dex.scope === 'home' ? '' : ' yet'}.{split.skipped ? ` ${split.skipped} ${split.skipped === 1 ? 'copy is' : 'copies are'} kept somewhere this dex does not look (see "Counts" at the top).` : ''}{dex.anyClaim && dex.scope !== 'home' ? ' Where "Each copy counts once" is on, a dex only gets copies the dexes above it did not use.' : ''}</p>
       {/if}
       {#each split.cands as c (c.m.id)}
-        {@const using = A[c.k] === c.m}
+        {@const using = isNat(e) ? split.cands[0]?.m === c.m : A[c.k] === c.m}
         {@const pinned = pins[c.k] === c.m.id}
         {@const elsewhere = dex.assignment.used[c.m.id] && dex.assignment.used[c.m.id] !== dex.scope ? dex.assignment.used[c.m.id] : ''}
         <div class="lgrow">
@@ -61,7 +61,8 @@
             <small>{[c.m.ball, c.m.game, where(c.m), c.m.date, c.m.tag].filter(Boolean).join(' · ')}{elsewhere ? ` · in ${elsewhere === 'home' ? 'Home dex' : gameLabel(elsewhere)}` : ''}</small>
           </div>
           <div class="lgb">
-            {#if using}{#if pinned}<button type="button" class="chip" onclick={() => dex.unpin(c.k)}>Unpin</button>{:else}<span class="evb">Using</span>{/if}
+            {#if isNat(e)}{#if using}<span class="evb">Using</span>{/if}
+            {:else if using}{#if pinned}<button type="button" class="chip" onclick={() => dex.unpin(c.k)}>Unpin</button>{:else}<span class="evb">Using</span>{/if}
             {:else}<button type="button" class="chip" title={elsewhere ? `Moves it here from ${elsewhere === 'home' ? 'the Home dex' : gameLabel(elsewhere)}` : 'Use this one for this slot'} onclick={() => dex.pin(c.m)}>{elsewhere ? 'Use here' : 'Use this'}</button>{/if}
             <button type="button" class="chip" title="Remove from your collection" aria-label="Remove from your collection" onclick={() => dex.removeFromCollection(c.m.id)}>✕</button>
           </div>

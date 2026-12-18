@@ -1,0 +1,1 @@
+import{B as e,H as t,J as n,_ as r,gt as i,ht as a,lt as o,q as s}from"./mIMnEoQE.js";import{n as c}from"./DQWM3zpk.js";import{a as l}from"./CT-qiV9l.js";var u=t(`<img class="ic" alt=""/>`);function d(t,d){i(d,!0);var f=u();o(e=>r(f,`src`,e),[()=>c(`assets/ingredients/${l(d.name)}.png`)]),s(`error`,f,e=>e.currentTarget.style.display=`none`),n(f),e(t,f),a()}export{d as t};

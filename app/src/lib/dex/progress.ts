@@ -61,7 +61,7 @@ const cell = (v: unknown) => { const s = String(v ?? ''); return /[",\n\r]/.test
 /** Keyword, Name, Form, Dex, Collected (1 = you have it, 0 = missing), Location (HOME, a game code, -E for a pre-evolution, or TBE), Status. */
 export function buildProgressCsv(m: Model, codes: Codes): string {
   const seen = new Set<string>(), rows: unknown[][] = [['Keyword', 'Name', 'Form', 'Dex', 'Collected', 'Location', 'Status']];
-  for (const v of VIEWS) for (const e of m.views[v.id]) {
+  for (const v of VIEWS) if (v.id !== 'nat') for (const e of m.views[v.id]) {
     if (seen.has(e.key)) continue;
     seen.add(e.key);
     const st = stat(codes[e.key] ?? '');

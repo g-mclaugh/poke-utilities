@@ -1,0 +1,1 @@
+import{l as e}from"./mIMnEoQE.js";import"./Bjb-ZLnK.js";import{n as t,r as n,t as r}from"./D1uXZt2-.js";var i=n(`sv_herba`,{}),a=r(`sv_charm`,!1),o=t(`sv_players`,1),s=e(!1),c=e({}),l=e(`balance`);function u(e){e&&c.update(t=>Object.values(t).some(e=>e)?t:{...t,[e]:1}),s.set(!0)}export{s as a,l as i,i as n,c as o,u as r,o as s,a as t};

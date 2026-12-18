@@ -6,7 +6,7 @@ import { collection } from '../collection/store';
 import { blank, locationGame, HOME, type Mon } from '../collection/types';
 import { toast } from '../toast';
 import {
-  GAMES, REGIONS, VIEWS, VIEW_ORDER, avail, boxesFor, buildModel, gameLabel, gameShort, holderKey, keysOf, slotGender, stat, viewList,
+  GAMES, REGIONS, VIEWS, VIEW_ORDER, avail, boxesFor, buildModel, gameLabel, gameShort, holderKey, isNat, keysOf, natKey, slotGender, stat, viewList,
   type DexData, type Entry, type Model, type SlotClass, type Status, type ViewId
 } from './model';
 import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, needsGender, presetRules, rosterSlots, setIds, slotKeyOf, slotKeys, type Assignment, type Pins, type Rules, type Where } from './fill';
@@ -56,7 +56,7 @@ export class Dex {
   noGender = $derived.by(() => { const model = this.model; return model ? this.log.filter((m) => needsGender(this.rosterIdx.idx, model.keys, m)) : []; });
   logByKey = $derived.by(() => {
     const o: Record<string, Mon[]> = {};
-    for (const m of this.log) { const k = this.slotKeyFor(m); if (k) (o[k] ??= []).push(m); }
+    for (const m of this.log) { const k = this.slotKeyFor(m); if (k) { (o[k] ??= []).push(m); (o[natKey(m.dex)] ??= []).push(m); } }
     return o;
   });
   evtOn = (id: string) => this.evtBy[id] !== false;
@@ -77,7 +77,19 @@ export class Dex {
   /** per-slot status, filled in as slots are drawn and thrown away when anything it depends on changes */
   private statuses = $derived.by(() => { void [this.progress, this.assignment, this.model, this.scope, this.kind]; return new Map<Entry, Status>(); });
 
+  /** the collection entries that fill a National Dex slot: any form of that dex number the current dex's rules allow, favorites and oldest first */
+  natMons(e: Entry): Mon[] {
+    return (this.logByKey[e.key] ?? []).filter((m) => this.kindOk(m) && (this.evtOn(this.scope) || !m.event) && locOk(m, this.scope, this.where))
+      .sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0) || (a.added || 0) - (b.added || 0));
+  }
+  /** short corner mark for a regional form that fills a slot ('' for the regular form) */
+  formMark(m: Mon): string {
+    if (!m.form) return '';
+    const l = this.roster.find((r) => r.d === m.dex && r.f === m.form)?.l ?? '';
+    return /^alolan/i.test(l) ? 'A' : /^galarian/i.test(l) ? 'G' : /^hisuian/i.test(l) ? 'H' : /^paldean/i.test(l) ? 'P' : '';
+  }
   logFor(e: Entry): Mon[] {
+    if (isNat(e)) return this.natMons(e);
     const A = this.assignment.by[this.scope] ?? {}, out: Mon[] = [];
     for (const k of slotKeys(e.key, e.master)) if (A[k]) out.push(A[k]);
     return out;
@@ -86,7 +98,9 @@ export class Dex {
     const cache = this.statuses;
     let s = cache.get(e);
     if (!s) {
-      const model = this.model!, st = stat(this.progress.codes[holderKey(model, e, this.progress.codes)]);
+      const model = this.model!;
+      // a National Dex slot is also filled by an old progress mark on any form of that number
+      const st = isNat(e) ? ((model.natSibs.get(e.dexN) ?? []).map((x) => stat(this.progress.codes[holderKey(model, x, this.progress.codes)])).sort((a, b) => (b.k === 'have' ? 2 : b.k === 'pend' ? 1 : 0) - (a.k === 'have' ? 2 : a.k === 'pend' ? 1 : 0))[0] ?? stat('')) : stat(this.progress.codes[holderKey(model, e, this.progress.codes)]);
       if (st.k === 'have') s = { cls: 'have', text: 'In Home, complete', tag: '' };
       else if (st.k === 'pend') s = { cls: st.evo ? 'evo' : 'game', text: describeStat(st), tag: st.code ?? '' };
       else {
@@ -96,7 +110,10 @@ export class Dex {
           const m = l[0], lg = locationGame(m.location ?? '');
           // in the Home dex, a copy kept in a game (or elsewhere) is caught but not in Home yet
           if (this.scope === 'home' && lg !== 'home') s = { cls: 'game', text: `Caught, kept in ${m.location}`, tag: lg === 'other' ? (m.location === 'Pokémon GO' ? 'GO' : '···') : gameShort(lg) };
-          else s = { cls: 'have', text: this.scope === 'home' ? 'In Home, complete' : 'In your collection', tag: l.find((x) => x.tag)?.tag ?? '' };
+          else {
+            const fm = isNat(e) ? this.formMark(m) : '';
+            s = { cls: 'have', text: (this.scope === 'home' ? 'In Home, complete' : 'In your collection') + (fm ? ` (${m.form ? this.roster.find((r) => r.d === m.dex && r.f === m.form)?.l : ''})` : ''), tag: l.find((x) => x.tag)?.tag ?? fm };
+          }
         }
       }
       cache.set(e, s);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { boxesFor, buildModel, avail, holderKey, keysOf, slotGender, stat, viewList, type DexData } from './model';
+import { boxesFor, buildModel, avail, holderKey, isNat, isRegionalForm, keysOf, slotGender, stat, viewList, type DexData } from './model';
 import { computeAssign, dxClaim, dxWhere, firstVersion, locOk, needsGender, NO_GENDER, presetRules, rosterSlots, setIds, slotKeyOf, slotKeys, type FillInput } from './fill';
 import { blank, type Mon } from '../collection/types';
 
@@ -9,6 +9,16 @@ const roster = JSON.parse(readFileSync(new URL('../../../../data/dex_roster.json
 const model = buildModel(data);
 
 describe('dex model', () => {
+  it('has a National Dex with one slot per dex number, in order', () => {
+    const nat = model.views.nat;
+    expect(nat.length).toBe(1025);
+    expect(nat.every((e, i) => e.dexN === i + 1 && isNat(e))).toBe(true);
+    expect(nat.some((e) => /alolan|galarian/i.test(e.name + e.form))).toBe(false);
+    expect(model.keys.has(nat[0].key)).toBe(false);
+    expect(model.views.lf.filter(isRegionalForm).length).toBeGreaterThan(50);
+    const rat = nat[18];
+    expect(avail(model, rat, 'sm')).not.toBe('');
+  });
   it('has the four lists the tracker always had', () => {
     expect(model.views.living.length).toBe(1082);
     expect(model.views.lite.length).toBe(1213);
