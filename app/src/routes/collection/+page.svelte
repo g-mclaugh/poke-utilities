@@ -33,7 +33,6 @@
   let kindF = $state<'' | 'shiny' | 'reg'>('');
   let editing = $state<Mon | null>(null);
   let clearing = $state(false);
-  let menu = $state(false);
   let more = $state(false);
   let selecting = $state(false);
   let picked = $state<Set<string>>(new Set());
@@ -163,7 +162,7 @@
     <span class="grow"></span>
     <button class="pill" class:on={more || !!(gameF || locF || group || sort !== 'dex')} onclick={() => (more = !more)} aria-expanded={more}>Sort &amp; filter</button>
     <button class="pill" class:on={selecting} onclick={toggleSel} disabled={!$collection.length} aria-pressed={selecting}>Select</button>
-    <button class="pill" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="Settings and backup">⚙</button>
+    <button class="pill" onclick={() => (settings = true)} aria-label="Settings and backup" title="Settings, backup and import">⚙</button>
   </div>
   {#if noGenF}
     <p class="nogen" role="status">Showing Pokémon whose male and female have separate slots in the Dimorphic Living Form Dex but have no gender set, so that dex cannot place them. Open one and pick ♂ or ♀. <button class="pill" onclick={() => (noGenF = false)}>Show all</button></p>
@@ -177,17 +176,17 @@
       {#if filtersOn}<button class="pill" onclick={clearFilters}>Clear filters ({filtersOn})</button>{/if}
     </div>
   {/if}
-  {#if menu}
-    <div class="panel">
-      <button class="pill" onclick={() => (settings = true)} title="Trainer name (OT tag) and new-entry defaults, shared with My dex">⚙ Settings{$trainerName ? ` · ${$trainerName}` : ''}</button>
-      <span class="grow"></span>
-      <span class="note">{$collectionMeta.lastBackup ? `Last backup ${ago($collectionMeta.lastBackup)}` : 'Not backed up yet'}</span>
-      <button class="pill" onclick={download} disabled={!$collection.length}>⬇ Backup (CSV)</button>
-      <label class="pill pick">⬆ Import<input type="file" accept=".csv,text/csv" onchange={onFile} hidden /></label>
-      <button class="pill bad" onclick={() => (clearing = true)} disabled={!$collection.length}>🗑 Clear collection</button>
-    </div>
+  {#if settings}
+    <SettingsDialog onclose={() => (settings = false)}>
+      <h3 class="dsec">Your collection</h3>
+      <div class="dd">
+        <span class="note">{$collectionMeta.lastBackup ? `Last backup ${ago($collectionMeta.lastBackup)}` : 'Not backed up yet'}</span>
+        <button class="pill" onclick={download} disabled={!$collection.length}>⬇ Backup (CSV)</button>
+        <label class="pill pick">⬆ Import<input type="file" accept=".csv,text/csv" onchange={(e) => { settings = false; onFile(e); }} hidden /></label>
+        <button class="pill bad" onclick={() => { settings = false; clearing = true; }} disabled={!$collection.length}>🗑 Clear collection</button>
+      </div>
+    </SettingsDialog>
   {/if}
-  {#if settings}<SettingsDialog onclose={() => (settings = false)} />{/if}
   {#if clearing}
     <div class="card clr" role="alertdialog" aria-label="Clear your collection?">
       <b>Delete all {$collection.length} Pokémon from your collection?</b>
@@ -272,8 +271,7 @@
   .find { flex: 0 1 280px; min-width: 180px; padding: 10px 16px; border-radius: 999px; border: 0; background: rgba(255,255,255,.07); color: var(--txt); font: inherit; }
   .panel { display: flex; gap: 12px 16px; align-items: flex-end; flex-wrap: wrap; padding: 14px 16px; margin: 6px 0; border-radius: 16px; background: rgba(255,255,255,.045); }
   .panel label { display: grid; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); font-weight: 700; }
-  .panel select, .tn { padding: 8px 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.09); color: var(--txt); font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; }
-  .tn { width: 110px; }
+  .panel select { padding: 8px 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,.09); color: var(--txt); font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; }
   .bulk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; border-color: var(--acc); position: sticky; top: calc(var(--topbar-h, 52px) + 4px); z-index: 20; }
   .sepv { width: 1px; align-self: stretch; background: var(--line); }
   .bulk select { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--txt); }
@@ -304,4 +302,6 @@
   @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .find { flex: 1 1 100%; } .addbtn { width: 100%; } }
   @media (prefers-reduced-motion: reduce) { .mon { transition: none; } .mon:hover { transform: none; } }
   .nogen { font-size: 13px; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #ffc83d 14%, var(--panel)); }
+  .dsec { margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); }
+  .dd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 </style>

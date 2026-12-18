@@ -27,20 +27,8 @@
       {#each GAMES as g (g.id)}<option value={g.id}>Only {g.label}</option>{/each}
     </select>
   </label>
-  {#if dex.kind === 'reg'}
-    <label class="f">Shiny-only copies
-      <select value={dex.regShiny} onchange={(e) => { dex.regShiny = e.currentTarget.value as 'show' | 'count' | 'off'; dex.saveUi(); }} aria-label="How shiny copies count in a regular dex">
-        <option value="show">Count them, show the shiny</option>
-        <option value="count">Count them, show regular</option>
-        <option value="off">Do not count them</option>
-      </select>
-    </label>
-  {/if}
-  {#if dex.view === 'nat'}
-    <label class="ck" title="On: a regional form (Alolan Persian) fills the slot when you have no regular one. Off: only the Pokémon's own form fills it."><input type="checkbox" checked={dex.natRegional} onchange={(e) => { dex.natRegional = e.currentTarget.checked; dex.saveUi(); }} /> Regional forms can fill a slot</label>
-  {/if}
-  <button type="button" class="chip" onclick={() => (settings = true)} title="Trainer name (OT tag) and defaults, shared with My collection">⚙ Settings</button>
-  <button type="button" class="chip rules" onclick={onrules} title="Choose where this dex looks for your Pokémon">⚙ Counts: <b>{whereText}{dex.claim ? ' · once each' : ''}</b></button>
+  <button type="button" class="chip" onclick={() => (settings = true)} title="Trainer name (OT tag) and dex options, shared with My collection">⚙ Settings</button>
+  <button type="button" class="chip rules" onclick={onrules} title="Choose where this dex looks for your Pokémon">Counts: <b>{whereText}{dex.claim ? ' · once each' : ''}</b></button>
   <button type="button" class="chip" disabled={!dex.model} onclick={onshare} title="Make a picture of this dex to copy, save or send">📷 Share</button>
   {#if dex.legacyCount > 0 || dex.progress.snaps.length}<button type="button" class="chip" onclick={onbackup} title="Backup and restore points for dex progress saved the old way">Old progress backup</button>{/if}
 </div>
@@ -53,10 +41,9 @@
 {/if}
 {#if dex.scope !== 'home'}<p class="note">Boxes for {gameLabel(dex.scope)}, in that game's Pokédex order.</p>{/if}
 
-{#if settings}<SettingsDialog onclose={() => (settings = false)} />{/if}
+{#if settings}<SettingsDialog {dex} onclose={() => (settings = false)} />{/if}
 
 <style>
-  .ck { display: flex; gap: 6px; align-items: center; font-size: 13px; padding: 9px 4px; }
   .bar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin: 14px 0 10px; }
   .f { display: grid; gap: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mut); font-weight: 700; }
   select { padding: 9px 14px; border-radius: 999px; border: 0; background: rgba(255,255,255,.08); color: var(--txt); text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; }
