@@ -3,6 +3,9 @@
   import { GAMES, TCOL, gameLabel, isNat, typeInk, type Entry } from './model';
   import { locOk, slotKeys } from './fill';
   import { asset } from '#lib/config';
+  import { resolve } from '$app/paths';
+  import { goto } from '$app/navigation';
+  import { handOffQuery } from '#lib/locator/games';
   import { HOME, type Mon } from '#lib/collection/types';
   import type { Dex } from './dex.svelte';
   let { dex, onadd }: { dex: Dex; onadd: (e: Entry) => void } = $props();
@@ -20,6 +23,7 @@
     for (const k of keys) for (const x of dex.logByKey[k] ?? []) if (dex.kindOk(x) && (dex.evtOn(dex.scope) || !x.event)) { if (locOk(x, dex.scope, dex.where)) cands.push({ m: x, k }); else skipped++; }
     return { cands, skipped };
   });
+  function locate(x: Entry) { handOffQuery(x.name); goto(`${resolve('/locator', {})}?game=all&mode=`); }
   const where = (x: Mon) => (x.location && x.location !== HOME ? `kept in ${x.location}` : '');
   function go(d: number) { const n = nav[ix + d]; if (n) { dex.sel = n; document.querySelector(`[data-sel-target]`)?.scrollIntoView?.({ block: 'nearest' }); } }
   function key(ev: KeyboardEvent) {
@@ -43,6 +47,7 @@
       <div class="pm">#{e.dex} · Box {e.box} · Row {e.row} · Slot {e.slot}</div>
       <div class="pm"><b>{st.text}</b></div>
       <div class="ptypes">{#each e.types as t (t)}<span class="tp" style="--tcol:{TCOL[t] ?? '#888'};--tink:{typeInk(t)}"><img src={asset(`types/${t.toLowerCase()}.png`)} alt="" width="16" height="16" />{t}</span>{/each}</div>
+      <div class="add"><button type="button" class="chip" onclick={() => locate(e)}>📍 Locator: where to find {e.name}</button></div>
       <div class="lab">Pokédex entry in each game</div>
       <div class="pg">{#each GAMES as g (g.id)}{@const v = dex.availIn(e, g.id)}<div class:na={!v} title={g.label}>{g.short}<b>{v || 'none'}</b></div>{/each}</div>
 

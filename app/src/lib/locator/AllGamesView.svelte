@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takeQuery } from './games';
   import { onMount } from 'svelte';
   import Sprite from '#lib/components/Sprite.svelte';
   import MonPeek from '#lib/components/MonPeek.svelte';
@@ -22,7 +23,7 @@
 
   let src = $state<AllSources | null>(null);
   let failed = $state(false);
-  let query = $state('');
+  let query = $state(takeQuery());
 
   onMount(() => {
     Promise.all([
