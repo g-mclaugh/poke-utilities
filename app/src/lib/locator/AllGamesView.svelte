@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { takeQuery } from './games';
+  import { takeQuery, searchTerm } from './games';
   import { onMount } from 'svelte';
   import Sprite from '#lib/components/Sprite.svelte';
   import MonPeek from '#lib/components/MonPeek.svelte';
@@ -57,7 +57,7 @@
         <div class="ents">
           {#each r.entries as e (e.game + e.mode)}
             <div class="ent">
-              <button class="lnk" onclick={() => onopen(e.game, e.mode, r.name)}>{e.title}</button>
+              <button class="lnk" onclick={() => onopen(e.game, e.mode, searchTerm(r.name, r.d))}>{e.title}</button>
               <span class="mut">{e.total} {e.total === 1 ? 'listing' : 'listings'}</span>
               <ul>
                 {#each e.spots as s (s.name + s.detail + (s.tag ?? ''))}

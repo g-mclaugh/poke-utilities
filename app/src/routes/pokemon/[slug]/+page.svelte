@@ -3,6 +3,7 @@
   import Sprite from '#lib/components/Sprite.svelte';
   import { TCOL, typeInk } from '#lib/dex/model';
   import Evo from './Evo.svelte';
+  import { searchTerm } from '#lib/locator/games';
   let { data } = $props();
   const m = $derived(data.mon);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -15,7 +16,7 @@
   const dexes = $derived(DEXES.filter(([k]) => m.dex[k]).map(([k, l]) => ({ l, n: m.dex[k] })));
   const games = $derived([...new Set(data.wild.map((e: { title: string }) => e.title.split(' · ')[0]))] as string[]);
   const desc = $derived(`${m.n}, the ${m.g}: ${m.t.map(cap).join('/')} type, abilities ${m.a.map((a: [string, boolean]) => a[0]).join(', ')}, base stats and evolution line` + (games.length ? `, and where to find it in ${games.slice(0, 4).join(', ')}.` : '.'));
-  const open = (e: { game: string; mode: string }) => `${resolve('/locator', {})}?game=${e.game}&mode=${e.mode}&q=${encodeURIComponent(m.n)}`;
+  const open = (e: { game: string; mode: string }) => `${resolve('/locator', {})}?game=${e.game}&mode=${e.mode}&q=${encodeURIComponent(searchTerm(m.n, data.d))}`;
   const hasEvo = $derived(data.evo.to.length > 0);
 </script>
 
