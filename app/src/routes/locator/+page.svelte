@@ -24,9 +24,9 @@
   const game = $derived(LOCATOR_GAMES.find((g) => g.id === choice.game)!);
   $effect(() => { if ($locatorChoice.game !== choice.game || $locatorChoice.mode !== choice.mode) locatorChoice.set(choice); });
   const hasGuide = $derived(GAME_LIST.some((e) => e.games.some((x) => x.id === choice.game)));
-  function go(g: string, m: string | null) {
+  function go(g: string, m: string | null, q = '') {
     const c = validChoice(g, m, { game: g, mode: '' });
-    goto(`${resolve('/locator', {})}?game=${c.game}&mode=${c.mode}`, { replaceState: true, reset: false });
+    goto(`${resolve('/locator', {})}?game=${c.game}&mode=${c.mode}${q ? `&q=${encodeURIComponent(q)}` : ''}`, { replaceState: true, reset: false });
   }
 </script>
 
@@ -46,7 +46,7 @@
     </div>{/if}
   </div>
 
-  {#if choice.game === 'all'}<AllGamesView onopen={(g, m, q) => { handOffQuery(q); go(g, m); }} />
+  {#if choice.game === 'all'}<AllGamesView onopen={(g, m, q) => { handOffQuery(q); go(g, m, q); }} />
   {:else if choice.game === 'swsh'}
     {#if choice.mode === 'dens'}<SwshDens />{:else}<SwshWild />{/if}
   {:else if choice.game === 'lgpe'}<LgpeView />

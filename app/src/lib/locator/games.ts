@@ -42,4 +42,5 @@ export const validChoice = (game: string | null, mode: string | null, fallback: 
 /** The "All games" search passes its query to the view the person opens, so they land on the same Pokémon. */
 let pending = '';
 export const handOffQuery = (q: string) => { pending = q; };
-export const takeQuery = () => { const q = pending; pending = ''; return q; };
+/** The search a view starts with: a hand-off from All games, else ?q= in the address (a shared link). */
+export const takeQuery = () => { const q = pending || (typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get('q') ?? ''); pending = ''; return q; };
