@@ -16,7 +16,7 @@
 </div>
 
 <style>
-  .page { padding: 18px; max-width: 1100px; margin: 0 auto; }
+  .page { padding-top: 18px; padding-bottom: 18px; }
   .lead, .no { color: var(--mut); }
   .no { font-size: 12px; font-variant-numeric: tabular-nums; }
   .grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }

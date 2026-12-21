@@ -123,7 +123,7 @@
 </div>
 
 <style>
-  :global(.page.wide) { max-width: 1600px; }
+  :global(.page.wide) { max-width: 2000px; }
   .dash { display: grid; grid-template-columns: minmax(400px, 1fr) minmax(420px, 1.1fr) minmax(320px, .85fr); gap: 12px; align-items: start; }
   @media (min-width: 1900px) {
     :global(.page.wide) { max-width: 2100px; }

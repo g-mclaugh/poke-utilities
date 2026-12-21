@@ -54,7 +54,7 @@
 </div>
 
 <style>
-  .home { max-width: 1040px; margin: 0 auto; padding: 0 20px 64px; }
+  .home { max-width: 1760px; margin: 0 auto; padding: 0 clamp(14px,2.6vw,44px) 64px; }
   .hero { padding: 72px 0 40px; }
   .eyebrow { margin: 0 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); }
   .hero h1 { margin: 0; font-size: clamp(40px, 8vw, 76px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }

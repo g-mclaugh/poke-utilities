@@ -81,7 +81,7 @@
   .guide { display: inline-block; margin: 2px 0 8px; font-size: 13px; font-weight: 700; color: var(--acc); text-decoration: none; }
   .guide:hover { text-decoration: underline; }
 
-  .page { padding: 18px; max-width: 980px; margin: 0 auto; }
+  .page { padding-top: 18px; padding-bottom: 18px; }
   .grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 14px; margin-top: 12px; align-items: start; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
   .card { padding: 14px; }

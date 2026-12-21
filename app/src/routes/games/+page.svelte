@@ -25,7 +25,7 @@
 </div>
 
 <style>
-  .wide { max-width: 1040px; padding-top: 48px; padding-bottom: 64px; }
+  .wide { max-width: 1760px; padding-top: 48px; padding-bottom: 64px; }
   .eyebrow { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); }
   h1 { font-size: clamp(30px, 5vw, 48px); letter-spacing: -.03em; margin: 0; }
   .lede { color: var(--mut); font-size: 17px; max-width: 560px; margin: 12px 0 8px; }

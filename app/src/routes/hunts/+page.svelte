@@ -147,7 +147,7 @@
 </div>
 
 <style>
-  .page { padding: 18px; max-width: 860px; margin: 0 auto; }
+  .page { padding-top: 18px; padding-bottom: 18px; }
   .note :global(a) { color: var(--acc); }
   .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
   .strip div { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; }

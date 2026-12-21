@@ -60,7 +60,7 @@
 {#if adding}<MonEditor bind:mon={adding} lockGender={lock} onsave={save} onclose={() => (adding = null)} />{/if}
 
 <style>
-  .dexpage { --teal: #2dd4bf; --evo: #b794ff; max-width: 1400px; margin: 0 auto; padding: 32px 16px 16px; }
+  .dexpage { --teal: #2dd4bf; --evo: #b794ff; max-width: 2000px; margin: 0 auto; padding: 32px clamp(14px,2.6vw,44px) 16px; }
   .eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); }
   header h1 { font-size: clamp(30px, 5vw, 46px); margin: 0 0 6px; text-transform: none; color: var(--txt); }
   /* on a wide screen the details panel sits beside the boxes instead of covering them */

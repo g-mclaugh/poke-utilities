@@ -150,7 +150,7 @@
 </div>
 
 <style>
-  .page { padding: 18px; max-width: 760px; margin: 0 auto; }
+  .page { padding: 18px; max-width: 1000px; margin: 0 auto; }
   .card { padding: 14px; margin-top: 12px; }
   .rows { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
   .rows td { padding: 5px 6px; border-bottom: 1px solid var(--line); }

@@ -85,7 +85,7 @@ a.serebii{display:inline-block;margin-top:4px;font-size:12px;color:#7dd3fc}a.ser
 
 .shell{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}.shell>main{flex:1}
 .topbar{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}.topbar .brand{font-weight:800;font-size:16px;color:var(--txt);text-decoration:none}.topbar nav{display:flex;gap:6px;flex-wrap:wrap}.topbar nav a{padding:6px 12px;border:1px solid var(--line);border-radius:10px;color:var(--mut);text-decoration:none;font-weight:700;background:var(--panel2);font-size:13px}.topbar nav a.on{background:var(--acc);color:#fff;border-color:transparent}.topbar .sp{flex:1}
-.page{max-width:980px;margin:0 auto;padding:20px 16px}
+.page{max-width:var(--page-w,1760px);margin:0 auto;padding:20px clamp(14px,2.6vw,44px)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}.tile{display:block;padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:14px;color:var(--txt);text-decoration:none}.tile:hover{border-color:var(--line2)}.tile b{font-size:16px}.tile .note{margin-top:6px}.tile.soon{opacity:.6}
 .dexsw{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--mut);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .dexsw .sw{width:28px;height:16px;border-radius:999px;background:var(--line2);position:relative;flex:none}

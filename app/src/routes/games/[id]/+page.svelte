@@ -82,7 +82,7 @@
 </div>
 
 <style>
-  .wide { max-width: 860px; padding-top: 40px; padding-bottom: 64px; }
+  .wide { max-width: 1400px; padding-top: 40px; padding-bottom: 64px; }
   .back { color: var(--mut); text-decoration: none; font-size: 14px; font-weight: 600; } .back:hover { color: var(--txt); }
   .eyebrow { margin: 22px 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); }
   h1 { font-size: clamp(30px, 5vw, 48px); letter-spacing: -.03em; margin: 0; line-height: 1.05; }

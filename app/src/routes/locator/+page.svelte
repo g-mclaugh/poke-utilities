@@ -64,8 +64,8 @@
 <style>
   .guide { align-self: center; font-size: 13px; font-weight: 700; color: var(--acc); text-decoration: none; }
   .guide:hover { text-decoration: underline; }
-  .page { padding: 18px; max-width: 1440px; margin: 0 auto; }
-  .page.wide { max-width: 1860px; }
+  .page { padding-top: 18px; padding-bottom: 18px; }
+  .page.wide { --page-w: 2000px; }
   .tag { font-size: 12px; font-weight: 600; color: var(--mut); margin-left: 6px; }
   .pick { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
   .pickgame { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--mut); }

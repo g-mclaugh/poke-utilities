@@ -86,7 +86,7 @@
   .pop { position: absolute; right: 0; top: 42px; z-index: 30; width: min(520px, 92vw); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
   .pop p { margin: 4px 0; }
 
-  .bench { display: grid; grid-template-columns: minmax(340px, 1.15fr) minmax(380px, 1fr); gap: 14px; height: 640px; }
+  .bench { display: grid; grid-template-columns: minmax(340px, 1.15fr) minmax(380px, 1fr); gap: 14px; height: clamp(640px, calc(100vh - 230px), 1000px); }
   .bench.solo { grid-template-columns: 1fr; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; min-width: 0; min-height: 0; }
   .left { padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
