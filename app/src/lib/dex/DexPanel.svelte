@@ -6,6 +6,10 @@
   import { resolve } from '$app/paths';
   import { goto } from '$app/navigation';
   import { searchTerm } from '#lib/locator/games';
+  import { loadSlugs, entryHref } from '#lib/dexSlug';
+  import { onMount } from 'svelte';
+  let slugs = $state<string[] | null>(null);
+  onMount(() => { loadSlugs().then((x) => (slugs = x), () => {}); });
   import { HOME, type Mon } from '#lib/collection/types';
   import type { Dex } from './dex.svelte';
   let { dex, onadd }: { dex: Dex; onadd: (e: Entry) => void } = $props();
@@ -47,7 +51,7 @@
       <div class="pm">#{e.dex} · Box {e.box} · Row {e.row} · Slot {e.slot}</div>
       <div class="pm"><b>{st.text}</b></div>
       <div class="ptypes">{#each e.types as t (t)}<span class="tp" style="--tcol:{TCOL[t] ?? '#888'};--tink:{typeInk(t)}"><img src={asset(`types/${t.toLowerCase()}.png`)} alt="" width="16" height="16" />{t}</span>{/each}</div>
-      <div class="add"><button type="button" class="chip" onclick={() => locate(e)}>📍 Locator: where to find {e.name}</button></div>
+      <div class="add"><button type="button" class="chip" onclick={() => locate(e)}>📍 Locator: where to find {e.name}</button>{#if entryHref(slugs, e.dexN)} <a class="chip" href={entryHref(slugs, e.dexN)}>📖 Dex entry</a>{/if}</div>
       <div class="lab">Pokédex entry in each game</div>
       <div class="pg">{#each GAMES as g (g.id)}{@const v = dex.availIn(e, g.id)}<div class:na={!v} title={g.label}>{g.short}<b>{v || 'none'}</b></div>{/each}</div>
 
@@ -105,6 +109,7 @@
   .lgb { display: flex; gap: 6px; align-items: center; }
   .evb { font-size: 11px; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--mut); }
   .add { margin: 8px 0; }
+  a.chip { text-decoration: none; display: inline-block; }
   .addb { background: var(--line2); border-color: var(--acc); }
   .note { font-size: 12px; color: var(--mut); margin: 6px 0; }
   @media (max-width: 640px) { .panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 78vh; max-height: 78dvh; padding-bottom: env(safe-area-inset-bottom); } .hero :global(.spr) { --s: 104px !important; } }

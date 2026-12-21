@@ -45,5 +45,5 @@ export const handOffQuery = (q: string) => { pending = q; };
 /** The search a view starts with: a hand-off from All games, else ?q= in the address (a shared link). */
 export const takeQuery = () => { const q = pending || (typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get('q') ?? ''); pending = ''; return q; };
 
-/** What goes in a `?q=` link for a Pokémon: its plain name, or its dex number when the name has special characters (Nidoran♀, Flabébé, Type: Null). */
-export const searchTerm = (name: string, dex: number) => (/^[A-Za-z][A-Za-z .'-]*$/.test(name) ? name : String(dex));
+/** What goes in a `?q=` link for a Pokémon: its dex number. A name is a prefix search ("Mew" would also find Mewtwo) and can hold special characters (Nidoran♀, Flabébé). */
+export const searchTerm = (_name: string, dex: number) => String(dex);

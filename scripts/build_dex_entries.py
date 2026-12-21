@@ -77,3 +77,13 @@ for d, sp, pk in rows:
 out = {'mons': mons, 'chains': {c: walk(v['chain']) for c, v in chain_data.items()}}
 json.dump(out, open('data/dex_entries.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 print(len(mons), 'species,', len(chains), 'chains')
+
+# data/dex_slugs.json: the /pokemon/<slug> address of each species by dex number (index 0 = #1), the same slugs the site builds its pages with
+import unicodedata
+def slug(n):
+    n = n.replace('♀', '-f').replace('♂', '-m').lower()
+    n = ''.join(c for c in unicodedata.normalize('NFD', n) if unicodedata.category(c) != 'Mn')
+    return re.sub(r'^-|-$', '', re.sub(r'[^a-z0-9]+', '-', n))
+slugs = [slug(mons[d]['n']) for d in range(1, LAST + 1)]
+assert len(set(slugs)) == LAST
+json.dump(slugs, open('data/dex_slugs.json', 'w'), separators=(',', ':'))

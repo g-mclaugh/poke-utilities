@@ -1,5 +1,6 @@
 <script lang="ts">
   import { takeQuery, searchTerm } from './games';
+  import { loadSlugs, entryHref } from '#lib/dexSlug';
   import { onMount } from 'svelte';
   import Sprite from '#lib/components/Sprite.svelte';
   import MonPeek from '#lib/components/MonPeek.svelte';
@@ -23,6 +24,8 @@
 
   let src = $state<AllSources | null>(null);
   let failed = $state(false);
+  let slugs = $state<string[] | null>(null);
+  onMount(() => { loadSlugs().then((x) => (slugs = x), () => {}); });
   let query = $state(takeQuery());
 
   onMount(() => {
@@ -53,6 +56,7 @@
           <Sprite file="{r.d}.png" size={44} shiny={false} />
           <MonPeek mon={dexMon(r.d, r.name)}><b>{r.name}</b></MonPeek>
           <span class="mut">in {r.entries.length} {r.entries.length === 1 ? 'view' : 'views'}</span>
+          {#if entryHref(slugs, r.d)}<a class="lnk" href={entryHref(slugs, r.d)}>Dex entry →</a>{/if}
         </div>
         <div class="ents">
           {#each r.entries as e (e.game + e.mode)}

@@ -5,6 +5,7 @@
   import { loadForms, type FormsData } from '#lib/swsh/forms';
   import type { PeekMon, PeekPlace } from '#lib/peek';
   import { isOwned, ownsMon } from '#lib/dex/stores';
+  import { loadSlugs, entryHref } from '#lib/dexSlug';
 
   /**
    * A Pokémon name/sprite that opens a card on hover or focus (never on click, so a click keeps whatever the page already does with it): dex number, normal and shiny side by side
@@ -29,7 +30,9 @@
   const list = $derived(open && places ? (typeof places === 'function' ? places() : places) : []);
   const extra = $derived(mon.noForms || (mon.fl && mon.fl !== 'G-Max') ? null : (forms[String(mon.d)] ?? null));
   const uid = `peek-${Math.random().toString(36).slice(2, 8)}`;
-  $effect(() => { if (open) loadForms(loadJSON).then((f) => (forms = f)); });
+  let slugs = $state<string[] | null>(null);
+  const entry = $derived(entryHref(slugs, mon.d));
+  $effect(() => { if (open) { loadForms(loadJSON).then((f) => (forms = f)); loadSlugs().then((x) => (slugs = x), () => {}); } });
 
   /** Move the card to <body>: inside a tile that has a hover transform, `position: fixed` is measured from the tile, not the window, and the card lands in the wrong place. */
   const toBody = (n: HTMLElement) => { document.body.appendChild(n); return { destroy: () => n.remove() }; };
@@ -58,7 +61,7 @@
 {#if open}
   <div use:toBody bind:this={card} id={uid} class="card2" role="dialog" tabindex="-1" aria-label="{nm} details"
     style="left:{x}px;{up ? `bottom:${y}px` : `top:${y}px`}" onmouseenter={show} onmouseleave={hide}>
-    <div class="hd"><span class="dex">#{String(mon.d).padStart(3, '0')}</span> <b>{nm}</b>{#if owned} <span class="ownmk" title="You have this shiny">✓ yours</span>{/if}</div>
+    <div class="hd"><span class="dex">#{String(mon.d).padStart(3, '0')}</span> <b>{nm}</b>{#if owned} <span class="ownmk" title="You have this shiny">✓ yours</span>{/if}{#if entry} <a class="ent" href={entry}>Dex entry →</a>{/if}</div>
     {#if extra}
       <div class="forms">
         <div class="fh"><span></span><span>Normal</span><span class="sh">Shiny</span></div>
@@ -99,11 +102,13 @@
 {/if}
 
 <style>
-  .peek { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: inherit; text-align: left; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; }
+  .peek { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; }
   .peek:hover { color: var(--acc); }
   .peek:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
   .card2 { position: fixed; z-index: 50; width: min(300px, calc(100vw - 16px)); box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5); font-size: 12px; line-height: 1.35; color: var(--txt); text-align: left; }
   .hd { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+  .ent { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--acc); text-decoration: none; }
+  .ent:hover { text-decoration: underline; }
   .dex { color: var(--mut); font-variant-numeric: tabular-nums; }
   .gs { font-size: 14px; font-weight: 700; }
   .gs.Male { color: #5aa2ff; }
