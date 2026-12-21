@@ -37,7 +37,7 @@ export const ownedIds = derived([dexCodes, useDex, collection, rosterIdx], ([c, 
 });
 let started = false;
 /** Load the public roster once so species (dex + form) can be matched to dex keywords. */
-export function initDex() { if (started) return; started = true; loadRoster().then((r) => { rosterIdx.set(buildOwnerIndex(r)); byDex.set(rosterByDex(r)); }).catch(() => {}); }
+export function initDex() { if (started || typeof window === 'undefined') return; started = true; loadRoster().then((r) => { rosterIdx.set(buildOwnerIndex(r)); byDex.set(rosterByDex(r)); }).catch(() => {}); }
 /** `(dex, form) => do I own this shiny?`  Always false while "use my dex" is off. */
 export const isOwned = derived([ownedIds, rosterIdx], ([o, idx]) => (dex: number, form = 0) => { const k = idx.get(`${dex}:${form}`); return !!k && o.has(k); });
 /** `(dex, form name?) => do I own this shiny?` for pages that know a form by its name ("Alolan") rather than its number. Always false while "use my dex" is off. */

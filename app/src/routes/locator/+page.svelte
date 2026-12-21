@@ -34,6 +34,7 @@
 
 <div class="page" class:wide={choice.game === 'sv'}>
   <h1>Locator <span class="tag">where each Pokémon can be found, on the map</span></h1>
+  <a class="guide" href={resolve('/locator/pokemon', {})}>Browse every Pokémon →</a>
   <div class="pick">
     <label class="pickgame"><span>Game</span>
       <select value={choice.game} onchange={(e) => go(e.currentTarget.value, null)}>

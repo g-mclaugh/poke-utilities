@@ -5,12 +5,16 @@
   import { resolve } from '$app/paths';
   import Planner from '#lib/components/Planner.svelte';
   import Toasts from '#lib/components/Toasts.svelte';
+  import { onMount } from 'svelte';
   import SyncBanner from '#lib/components/SyncBanner.svelte';
   import { openPlanner } from '#lib/stores';
   import { NAV } from '#lib/nav';
   import { GAME_LIST } from '#lib/gameTools';
   import { initDex, useDex } from '#lib/dex/stores';
   initDex();
+  // browser-only pieces (the Locator's per-Pokémon pages are rendered at build time)
+  let mounted = $state(false);
+  onMount(() => { mounted = true; });
   // Pages serves /outbreaks.html as a file, but the client router only knows /outbreaks
   $effect(() => { const p = page.url.pathname; if (page.status === 404 && p.endsWith('.html')) goto(p.replace(/\.html$/, '') + page.url.search, { replaceState: true }); });
   let { children } = $props();
@@ -75,7 +79,7 @@
       <a class="backup" href={resolve('/backup', {})} class:on={on('/backup')}>💾 Backup</a>
     </div>
   </header>
-  <SyncBanner />
+  {#if mounted}<SyncBanner />{/if}
   <main>{@render children()}</main>
 </div>
 <Planner />

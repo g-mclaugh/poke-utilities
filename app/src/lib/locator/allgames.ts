@@ -19,6 +19,7 @@ export interface SpeciesResult { d: number; name: string; entries: GameEntry[] }
 
 /** Spots shown per game before "and N more". */
 export const SPOT_LIMIT = 4;
+let spotLimit = SPOT_LIMIT;
 
 const lgTag = (v: 'B' | 'P' | 'E'): VKey | undefined => (v === 'P' ? 'pikachu' : v === 'E' ? 'eevee' : undefined);
 const swTag = (g: 'B' | 'S' | 'H'): VKey | undefined => (g === 'S' ? 'sword' : g === 'H' ? 'shield' : undefined);
@@ -28,11 +29,13 @@ const denTag = (g: 'both' | 'sword' | 'shield'): VKey | undefined => (g === 'bot
 function entry(game: string, mode: string, title: string, lines: SpotLine[]): GameEntry {
   const seen = new Set<string>(), uniq: SpotLine[] = [];
   for (const l of lines) { const k = `${l.name}|${l.detail}|${l.tag ?? ''}`; if (!seen.has(k)) { seen.add(k); uniq.push(l); } }
-  return { game, mode, title, total: uniq.length, spots: uniq.slice(0, SPOT_LIMIT) };
+  return { game, mode, title, total: uniq.length, spots: uniq.slice(0, spotLimit) };
 }
 
 /** Every game and view where a Pokémon spawns, grouped by species. Same matching as each game's own search: the start of a name, or a dex number. */
-export function searchAll(src: AllSources, query: string): SpeciesResult[] {
+/** `limit` is how many spots each game lists before "and N more" (the static Pokémon pages list them all). */
+export function searchAll(src: AllSources, query: string, limit = SPOT_LIMIT): SpeciesResult[] {
+  spotLimit = limit;
   if (!query.trim()) return [];
   const by = new Map<number, { name: string; entries: GameEntry[] }>();
   const add = (d: number, name: string, e: GameEntry) => {
