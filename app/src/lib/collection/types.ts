@@ -98,6 +98,14 @@ export const blank = (): Mon => ({ id: '', dex: 0, species: '', form: '', nickna
 /** Where a Pokémon can currently be kept. A blank location means Pokémon Home, so entries saved before this field existed behave as stored in Home. */
 export const HOME = 'Pokémon Home';
 export const LOCATION_GROUPS: { label: string; game: string; versions: string[] }[] = [
+  { label: 'Red / Blue / Yellow', game: 'rby', versions: ['Red', 'Blue', 'Yellow'] },
+  { label: 'Gold / Silver / Crystal', game: 'gsc', versions: ['Gold', 'Silver', 'Crystal'] },
+  { label: 'Ruby / Sapphire / Emerald', game: 'rse', versions: ['Ruby', 'Sapphire', 'Emerald'] },
+  { label: 'FireRed / LeafGreen', game: 'frlg', versions: ['FireRed', 'LeafGreen'] },
+  { label: 'Diamond / Pearl / Platinum', game: 'dppt', versions: ['Diamond', 'Pearl', 'Platinum'] },
+  { label: 'HeartGold / SoulSilver', game: 'hgss', versions: ['HeartGold', 'SoulSilver'] },
+  { label: 'Black / White', game: 'bw', versions: ['Black', 'White'] },
+  { label: 'Black 2 / White 2', game: 'b2w2', versions: ['Black 2', 'White 2'] },
   { label: 'X / Y', game: 'xy', versions: ['X', 'Y'] },
   { label: 'Omega Ruby / Alpha Sapphire', game: 'oras', versions: ['Omega Ruby', 'Alpha Sapphire'] },
   { label: 'Sun / Moon', game: 'sm', versions: ['Sun', 'Moon'] },

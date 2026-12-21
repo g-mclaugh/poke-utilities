@@ -5,6 +5,14 @@
 
 export interface Game { id: string; short: string; label: string; sheet?: 'SwSh' | 'BDSP' | 'PLA' | 'SV' | 'PLZA' }
 export const GAMES: Game[] = [
+  { id: 'rby', short: 'RBY', label: 'Red/Blue/Yellow' },
+  { id: 'gsc', short: 'GSC', label: 'Gold/Silver/Crystal' },
+  { id: 'rse', short: 'RSE', label: 'Ruby/Sapphire/Emerald' },
+  { id: 'frlg', short: 'FRLG', label: 'FireRed/LeafGreen' },
+  { id: 'dppt', short: 'DPPt', label: 'Diamond/Pearl/Platinum' },
+  { id: 'hgss', short: 'HGSS', label: 'HeartGold/SoulSilver' },
+  { id: 'bw', short: 'BW', label: 'Black/White' },
+  { id: 'b2w2', short: 'B2W2', label: 'Black 2/White 2' },
   { id: 'xy', short: 'XY', label: 'X/Y' },
   { id: 'oras', short: 'ORAS', label: 'Omega Ruby/Alpha Sapphire' },
   { id: 'sm', short: 'SM', label: 'Sun/Moon' },
@@ -216,7 +224,7 @@ export function avail(m: Model, e: Entry, gid: string): string {
   if (!num) return '';
   const k = formKind(e);
   if (k === 'galarian' || k === 'hisuian' || k === 'paldean') return '';
-  if (gid === 'xy' || gid === 'oras') return k === 'alolan' ? '' : num;
+  if (gid !== 'sm' && gid !== 'usum' && gid !== 'lgpe') return k === 'alolan' ? '' : num;
   if (gid === 'sm' || gid === 'usum') return k === 'original' && m.alolan.has(e.dexN) ? '' : num;
   return num;
 }
