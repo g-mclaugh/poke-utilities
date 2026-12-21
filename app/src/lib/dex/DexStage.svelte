@@ -56,7 +56,7 @@
               {#if !c}<span class="slot empty"></span>
               {:else}
                 {@const st = dex.statusOf(c.e)}
-                <button type="button" class="slot" class:dim={filt && !hitSet.has(c.e)} class:na={na(c.e)} class:selc={dex.sel === c.e} data-st={st.cls} title="{c.e.label} #{c.e.dex}{na(c.e) ? ` · not in ${gameLabel(dex.f.game)}` : ''}" aria-label={slotLabel(c.e)} onclick={() => click(c.e)}>
+                <button type="button" class="slot" class:dim={filt && !hitSet.has(c.e)} class:hit={filt && hitSet.has(c.e)} class:na={na(c.e)} class:selc={dex.sel === c.e} data-st={st.cls} title="{c.e.label} #{c.e.dex}{na(c.e) ? ` · not in ${gameLabel(dex.f.game)}` : ''}" aria-label={slotLabel(c.e)} onclick={() => click(c.e)}>
                   {#if !na(c.e)}<DexSprite e={st.show ?? c.e} kind={dex.spriteKind(st)} cols={m.atlas.cols} rows={m.atlas.rows} ghost={st.cls === 'miss'} />{/if}
                   {#if st.tag && !na(c.e)}<span class="tag">{st.tag}</span>{/if}
                 </button>
@@ -96,6 +96,9 @@
   .slot[data-st='have'] .tag { background: var(--gold); }
   .slot[data-st='evo'] .tag { background: var(--evo); }
   .slot.dim { opacity: 0.14; }
+  .slot.hit { background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.16), transparent 75%), var(--panel2); box-shadow: inset 0 0 0 2px var(--acc); }
+  .slot.hit[data-st='miss'] :global(.spr), .card[data-st='miss'] :global(.spr) { filter: brightness(0) invert(1) opacity(0.6); }
+  .card[data-st='miss'] { box-shadow: inset 0 0 0 2px var(--acc); }
   .slot.na { background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line) 5px 6px), var(--panel2); box-shadow: inset 0 0 0 1px var(--line); opacity: 0.8; }
   .slot.na::before { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--mut); font-size: 22px; opacity: 0.55; }
   .slot.selc, .card.selc { outline: 2px solid var(--acc); outline-offset: 1px; }
