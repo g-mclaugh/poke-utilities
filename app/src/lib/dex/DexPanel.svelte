@@ -5,7 +5,6 @@
   import { asset } from '#lib/config';
   import { resolve } from '$app/paths';
   import { goto } from '$app/navigation';
-  import { handOffQuery } from '#lib/locator/games';
   import { HOME, type Mon } from '#lib/collection/types';
   import type { Dex } from './dex.svelte';
   let { dex, onadd }: { dex: Dex; onadd: (e: Entry) => void } = $props();
@@ -23,7 +22,7 @@
     for (const k of keys) for (const x of dex.logByKey[k] ?? []) if (dex.kindOk(x) && (dex.evtOn(dex.scope) || !x.event)) { if (locOk(x, dex.scope, dex.where)) cands.push({ m: x, k }); else skipped++; }
     return { cands, skipped };
   });
-  function locate(x: Entry) { handOffQuery(x.name); goto(`${resolve('/locator', {})}?game=all&mode=`); }
+  function locate(x: Entry) { goto(`${resolve('/locator', {})}?game=all&mode=search&q=${encodeURIComponent(x.name)}`); }
   const where = (x: Mon) => (x.location && x.location !== HOME ? `kept in ${x.location}` : '');
   function go(d: number) { const n = nav[ix + d]; if (n) { dex.sel = n; document.querySelector(`[data-sel-target]`)?.scrollIntoView?.({ block: 'nearest' }); } }
   function key(ev: KeyboardEvent) {

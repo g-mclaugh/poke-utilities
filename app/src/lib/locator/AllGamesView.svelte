@@ -1,5 +1,7 @@
 <script lang="ts">
   import { takeQuery } from './games';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
   import Sprite from '#lib/components/Sprite.svelte';
   import MonPeek from '#lib/components/MonPeek.svelte';
@@ -23,7 +25,14 @@
 
   let src = $state<AllSources | null>(null);
   let failed = $state(false);
-  let query = $state(takeQuery());
+  let query = $state(takeQuery() || page.url.searchParams.get('q') || '');
+  // keep the search in the address so the page can be linked (?game=all&q=Raichu)
+  $effect(() => {
+    const u = new URL(page.url.href);
+    if ((u.searchParams.get('q') ?? '') === query.trim()) return;
+    if (query.trim()) u.searchParams.set('q', query.trim()); else u.searchParams.delete('q');
+    goto(u, { replaceState: true, reset: false });
+  });
 
   onMount(() => {
     Promise.all([
