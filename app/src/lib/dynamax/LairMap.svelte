@@ -43,9 +43,7 @@
   {#each guides as g}<line {...g} class="ln guess" />{/each}
   {#each xguides as g}<line {...g} class="ln guess" />{/each}
   {#each lay.segments as s}<line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} class="ln" class:lit={s.lit} class:walked={s.walked} />{/each}
-  {#if edit}
-    {#each [0, 1] as j}<line x1={startX} y1={startY - 14} x2={node(0, j).x} y2={node(0, j).y} class="ln" class:walked={input.chosen?.[0] === j} />{/each}
-  {/if}
+  {#each [0, 1] as j}<line x1={startX} y1={startY - 14} x2={node(0, j).x} y2={node(0, j).y} class="ln" class:walked={input.chosen?.[0] === j} />{/each}
   {#each lay.crosses as c}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <g class="xg" class:sel={selectedCross === c.id} onclick={() => oncross?.(c.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && oncross?.(c.id)} role={oncross ? 'button' : undefined} tabindex={oncross ? 0 : undefined} aria-label={`Crossroads ${c.id + 1}`}>
@@ -69,8 +67,9 @@
         <circle cx={sx} cy={sy} r="11" /><text x={sx} y={sy + 5} text-anchor="middle" font-size="13">{startEvents?.[j] ? EV[startEvents[j]!] : '+'}</text>
       </g>
     {/each}
-    <text x={startX} y={H - 2} text-anchor="middle" class="start">▲ START</text>
   {/if}
+  <rect x={startX - 30} y={startY - 12} width="60" height="22" rx="11" class="startn" />
+  <text x={startX} y={startY + 3} text-anchor="middle" class="start">START</text>
   {#each lay.nodes as n (n.f + '-' + n.k)}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <g class="nd" class:took={n.taken} class:bestn={n.best && !n.taken} class:gone={n.gone} class:sel={selected?.[0] === n.f && selected?.[1] === n.k}
@@ -91,7 +90,7 @@
 </svg>
 
 <style>
-  svg { width: 100%; max-width: 460px; height: auto; display: block; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  svg { width: 100%; max-width: 600px; height: auto; display: block; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   .ln { stroke: #39405c; stroke-width: 3; opacity: .8; }
   .ln.guess { stroke: #2a3555; stroke-dasharray: 4 5; opacity: 1; stroke-width: 2; }
   .ln.lit { stroke: #22e06b; stroke-width: 6; stroke-dasharray: 2 11; stroke-linecap: round; opacity: 1; }
@@ -114,4 +113,6 @@
   .bd.tappable { cursor: pointer; }
   .bd.tappable:hover circle { stroke: #fff; }
   .start, .rl { fill: #94a3b8; font-size: 11px; font-weight: 700; }
+  .start { fill: #e2e8f0; letter-spacing: .08em; }
+  .startn { fill: #26324f; stroke: #44537e; stroke-width: 1.5; }
 </style>

@@ -101,6 +101,7 @@
       {/if}
     </section>
 
+    <div class="rcol">
     <section class="dm-card">
       <h3>Right now</h3>
       {#if foe}
@@ -127,6 +128,7 @@
 
     <section class="dm-card">
       <h3>Team</h3>
+      <div class="tgrid">
       {#each team as t (t.p)}
         <div class="mem" class:me={slot === t.p}>
           <div class="dm-row" style="justify-content:space-between"><b>{t.name}</b><span class="dm-note">{t.feeding ? 'console' : t.mon ? 'no console' : 'not seen'}{t.viewer ? ' · on the site' : ''}</span></div>
@@ -138,14 +140,18 @@
           {#if t.known}<div class="dm-bar" style="margin-top:6px"><i style="width:{Math.round(HP_FRAC[t.hp] * 100)}%;background:{HPCOL[t.hp]}"></i></div>{/if}
         </div>
       {/each}
+      </div>
     </section>
+    </div>
   </div>
   {#if endView}<div style="margin-top:12px"><ShinyCheck mons={endView.mons} lostRun={endView.lost} room /></div>{/if}
 </div>
 
 <style>
   .help { cursor: help; }
-  .cols { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .cols { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+  .rcol { min-width: 0; display: flex; flex-direction: column; gap: 12px; } .rcol :global(.dm-card) { margin: 0; }
+  .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 12px; }
   @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
   .top .hearts i { font-style: normal; color: #f43f5e; font-size: 20px; margin-right: 2px; }
   .top .hearts i.off { opacity: .2; filter: grayscale(1); }
