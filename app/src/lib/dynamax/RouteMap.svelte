@@ -76,7 +76,7 @@
   .hid { display: none; }
   /* a very wide screen (2160 px): the editor sits beside the map, so the whole raid fits without scrolling */
   @media (min-width: 1900px) {
-    section.dash .pic { width: max(300px, min(520px, calc((100vh - 620px) * .714))); }
+    section.dash .pic { width: max(340px, min(640px, calc((100vh - 300px) * .714))); }
     section.dash .lair { display: grid; grid-template-columns: auto minmax(300px, 1fr); gap: 14px; align-items: start; }
     section.dash .side > :global(.tiles.one), section.dash .xpanel { margin-top: 0; }
   }
