@@ -96,6 +96,7 @@
           <div class="col">
             <div class="dm-card stepbar"><b>Right now</b><span class="dm-pill">{stepName}</span></div>
             {#if step === 'start'}<StartPick {run} />{:else if step === 'fight'}<Fight {run} />{:else}<After {run} dash />{/if}
+            <BossCounters {run} />
             <TeamCard {run} />
           </div>
         </div>
@@ -104,7 +105,6 @@
           <aside class="drawer" aria-label="Setup and extras">
             <div class="dm-row" style="justify-content:space-between"><b>Setup &amp; extras</b><button type="button" class="dm-btn sm" onclick={() => (setup = false)}>Close</button></div>
             {@render setupCard()}
-            <BossCounters {run} />
           </aside>
         {/if}
       {:else}

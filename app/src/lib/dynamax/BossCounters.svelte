@@ -12,7 +12,7 @@
 {#if c && run.boss}
   <details class="bc">
     <summary>
-      <span class="s1">Vs {run.boss.name}</span>
+      <span class="s1">Vs {run.boss.name} <span class="dm-note">Lv {run.boss.level} · {run.boss.ability} · {run.boss.moves.join(', ')}</span></span>
       <span class="ty">{#each c.types.slice(0, 4) as t (t.type)}<span class="tt"><TypeChip t={t.type} icon />{#if t.mult >= 4}<b>×4</b>{/if}</span>{/each}</span>
     </summary>
     <div class="dm-note" style="margin:6px 0 4px">Hits it hardest: {c.types.map((t) => `${t.type}${t.mult >= 4 ? ' ×4' : ''}`).join(', ') || 'nothing is super effective'}. Best Pokémon to have for it:</div>

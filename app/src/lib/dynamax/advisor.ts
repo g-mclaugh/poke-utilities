@@ -27,7 +27,7 @@ export interface Plan {
 export const FIGHT_TURNS = 5;
 /** Turns a boss fight can take (the run ends at turn 10): the PP to keep back for it. */
 export const BOSS_TURNS = 8;
-/** How likely the shockwave is to wipe stat changes before a setup move pays off (estimates: the legendary does it more). */
+/** How likely the shockwave is to wipe YOUR side's stat changes before a setup move pays off (estimates: the legendary does it more). It never clears the foe's own stat changes. */
 export const WIPE_KEEP = { regular: 0.85, boss: 0.6 };
 /** How much of a 0 to 1 HP shortfall counts against a Pokémon, by hearts left: fainting revives at full HP but costs a heart. */
 export const hpWeight = (hearts?: number) => (hearts == null ? 0.6 : hearts <= 1 ? 0.9 : hearts === 2 ? 0.75 : hearts === 3 ? 0.6 : 0.5);
@@ -189,7 +189,7 @@ export class Advisor {
     const out: SupportOption[] = [];
     if (me.noStatus) return out; // Assault Vest
     const turn = c.turn ?? 1, myHp = c.myHp ?? 1, ally = c.lowestAllyHp ?? 1;
-    // The foe's shockwave wipes your stat changes and its own drops, so setup and debuffs are worth less (most of all against the legendary).
+    // The foe's shockwave wipes your side's stat changes (not the foe's own, so the drops you put on it stay), so setup is worth less (most of all against the legendary).
     const keep = foe?.boss ? WIPE_KEEP.boss : WIPE_KEEP.regular;
     const wipeNote = foe?.boss ? ' (the boss can wipe stat changes)' : '';
     const up = Math.max(c.stages?.atk ?? 0, c.stages?.spa ?? 0), bulk = Math.max(c.stages?.def ?? 0, c.stages?.spd ?? 0);
@@ -236,9 +236,9 @@ export class Advisor {
       if (['Recover', 'Milk Drink', 'Synthesis', 'Shore Up', 'Strength Sap', 'Roost', 'Slack Off', 'Soft-Boiled', 'Moonlight', 'Morning Sun', 'Wish'].includes(n)) { add(myHp < 0.5 ? 0.9 * (1 - myHp) + 0.2 : 0.5 * (1 - myHp) + 0.05, 'Recover', 'heals you (a faint costs a heart)'); continue; }
       if (['Aqua Ring', 'Ingrain'].includes(n)) { add(0.2 * (1 - myHp) + 0.05, 'Recover', 'heals a little every turn'); continue; }
       if (m.target === 'selected-pokemon' || m.target === 'all-opponents') {
-        if (drops(['defense', 'special-defense', 'def'])) { add(0.45 * acc * keep * (foeDown <= -2 ? 0.3 : 1), 'Lower defense', 'makes the foe take more damage' + wipeNote); continue; }
-        if (drops(['attack', 'special-attack'])) { add(0.35 * acc * keep, 'Lower offense', 'makes the foe hit softer' + wipeNote); continue; }
-        if (drops(['speed'])) { add(0.1 * acc * keep, 'Lower speed', 'slows the foe'); continue; }
+        if (drops(['defense', 'special-defense', 'def'])) { add(0.45 * acc * (foeDown <= -2 ? 0.3 : 1), 'Lower defense', 'makes the foe take more damage'); continue; }
+        if (drops(['attack', 'special-attack'])) { add(0.35 * acc, 'Lower offense', 'makes the foe hit softer'); continue; }
+        if (drops(['speed'])) { add(0.1 * acc, 'Lower speed', 'slows the foe'); continue; }
       }
       if (m.target === 'user') {
         const off = rises(['attack', 'special-attack']);
@@ -485,7 +485,7 @@ export class Advisor {
   adviseSwap(candId: string, team: Member[], plan: Plan, source: 'claim' | 'scientist') {
     const cand = this.mon(candId)!;
     const vc = this.value(cand, 1, plan, this.ppOf(cand));
-    const rows = team.filter((m) => m.mon).map((m) => {
+        const rows = team.filter((m) => m.mon).map((m) => {
       const cur = withItem(this.mon(m.mon)!, m.item);
       const pp = this.memberPP(m);
       const hpNow = m.hp === 'fainted' ? HP_FRAC[m.hp] : plan.healNext ? Math.min(1, HP_FRAC[m.hp] + 0.5) : HP_FRAC[m.hp];   // berries are eaten before the next fight
@@ -497,25 +497,81 @@ export class Advisor {
       const even = vc - this.value(cur, 1, plan, pp) * statusFactor(m.status);
       const hurt = !plan.healNext && (m.hp === 'red' || m.hp === 'fainted' || (m.hp === 'yellow' && (plan.hearts ?? 4) <= 2));
       const gain = vc - cv;
-      const fresh = gain >= 3 && even < 0 && !hurt;
+      // The verdict comes from the very numbers the card prints: each one's "this run" percentile (PP-less, full health, whole rental pool).
+      // Only a hurt Pokémon, a status condition or nearly empty PP override that, and then the card says so (a line in `why`).
+      const pg = this.runPercent(cand, plan) - this.runPercent(this.mon(m.mon)!, plan);
+      const lowPP = !!this.ppWarning(cur, pp, plan.boss) && !(plan.bossAlt && plan.bossAlt.length > 1);
+      const override = hurt || !!m.status || lowPP;
+      const fresh = !override && gain >= 3 && pg < 2;
       if (fresh) why.push(`${displayName(cur)} is ahead at full health: this swap only buys fresh HP`);
-      else if (!plan.healNext && m.hp === 'green' && gain >= 3 && even < 3) why.push('their Pokémon is a little hurt, which is most of the gain');
-      return { member: m, cur, curValue: cv, newValue: vc, gain, even, fresh, hurt, why };
+      if (override && source === 'claim') why.unshift(hurt ? 'the verdict counts their Pokémon\u2019s low HP, not just the grades' : m.status ? 'the verdict counts their Pokémon\u2019s status condition, not just the grades' : 'the verdict counts their Pokémon\u2019s low PP, not just the grades');
+      // the card also shows an "in general" grade: if it points the other way from this run's, say why the verdict follows this run
+      if (source === 'claim' && !override) {
+        const gd = this.generalPercent(cand, plan) - this.generalPercent(this.mon(m.mon)!, plan);
+        if (pg >= 2 && gd <= -5) why.unshift(`${displayName(cand)} is weaker in general but fits this run's boss and route better`);
+        else if (pg < 2 && gd >= 5) why.unshift(`${displayName(cand)} is stronger in general, but this run's boss and route favor ${displayName(cur)}`);
+      }
+      // close call: say what it comes down to, with the card's own numbers
+      if (source === 'claim' && !override && pg >= 0 && pg < 3) {
+        const gd0 = this.generalPercent(cand, plan) - this.generalPercent(this.mon(m.mon)!, plan);
+        why.unshift(`close call: ${displayName(cand)} is ${pg >= 0 ? '+' : ''}${pg} on this run's grade and ${gd0 >= 0 ? '+' : ''}${gd0} in general, so it comes down to whether you trust the known ${displayName(cur)} or the new pick${m.hp === 'green' ? '' : ' (and the fresh HP and PP)'}`);
+      }
+      // not worth a swap: don't list "matches up better" as if it were a reason to take it
+      if (source === 'claim' ? (override ? gain < 3 : pg < 3) : gain < 3) {
+        for (let k = 0; k < why.length; k++) {
+          if (/ matches up better against /.test(why[k])) why[k] = why[k].replace(' matches up better against ', ' is a little better against ') + ', though not by enough to clearly justify a swap';
+        }
+      }
+      // which foes it does better / worse against (8+ matchup points either way): each possible boss, and the next foe
+      const bl2 = plan.bossAlt && plan.bossAlt.length > 1 ? plan.bossAlt : [plan.boss];
+      const foes: Mon[] = [...bl2]; const nxt = this.mon(plan.next?.mon); if (nxt && !plan.legendNext) foes.push(nxt);
+      const bv: { l: string; d: number }[] = [], wv: { l: string; d: number }[] = [];
+      for (const f of foes) {
+        const d = this.matchup(cand, f) - this.matchup(this.mon(m.mon)!, f);
+        const label = displayName(f) + (f === nxt && !bl2.includes(f) ? ' (next fight)' : '');
+        if (d >= 8) bv.push({ l: label, d }); else if (d <= -8) wv.push({ l: label, d });
+      }
+      // biggest differences first, so a short card still shows what matters
+      const betterVs = bv.sort((a, b) => b.d - a.d).map((x) => x.l), worseVs = wv.sort((a, b) => a.d - b.d).map((x) => x.l);
+      // one scale for verdict and words: percentile points gained on the card (5+ clear, 2-4 slight, 0-1 even); overrides map the HP/PP gain onto it
+      const score = override ? (gain >= 8 ? 5 : gain >= 3 ? 3 : gain > -3 ? 1 : gain > -8 ? -2 : -5) + gain / 1000 : pg;
+      // the lists and the ruling can point different ways (the ruling also weighs the den's regular foes and the next fight): say so
+      const lineNote = (score >= 3 && worseVs.length > betterVs.length) || (score < 0 && betterVs.length > worseVs.length)
+        ? 'The ruling also weighs the den\u2019s regular foes and the next fight, not only these bosses.' : '';
+      return { member: m, cur, curValue: cv, newValue: vc, gain, even, fresh, hurt, pg, score, why, betterVs, worseVs, lineNote };
     });
     // Only people can choose; the CPU decides at random
-    const eligible = rows.filter((r) => r.member.kind !== 'cpu').sort((a, b) => b.gain - a.gain);
-    const need = source === 'claim' ? 8 : 6;
+    const key = (r: { gain: number; score: number }) => (source === 'claim' ? r.score : r.gain);
+    const eligible = rows.filter((r) => r.member.kind !== 'cpu').sort((a, b) => key(b) - key(a));
     const top = eligible[0];
-    let verdict = !top ? 'none' : top.gain >= need ? 'take' : top.gain >= 3 ? 'maybe' : 'pass';
+    // claim: percentile points gained at full health (5+ clear, 2+ slight); scientist: the HP-based gain (8/6 and 3)
+    let verdict = !top ? 'none' : source === 'claim' ? (top.score >= 5 ? 'take' : top.score >= 3 ? 'maybe' : top.score >= 0 ? 'close' : 'pass') : top.gain >= 6 ? 'take' : top.gain >= 3 ? 'maybe' : 'pass';
     // The run is planned as if every fight is won, so a bar that is only low because of this fight's damage is not a reason to swap
     // (berries and the next fights' healing cover it): a swap must also be better at full health.
     // ...unless it is badly hurt with few hearts left: then the fresh Pokemon's full HP is what keeps the run alive (Garrett, Dec 13)
-    const urgent = !!top && top.hurt;
-    if ((verdict === 'take' || verdict === 'maybe') && top && source === 'claim' && !urgent) {
-      if (top.even < 0) verdict = 'pass';                       // only the fresh HP favors it: not worth a swap
-      else if (verdict === 'take' && top.even < 3) verdict = 'maybe';
-    }
-    return { cand, rows: rows.sort((a, b) => b.gain - a.gain), eligible, verdict: verdict as 'take' | 'maybe' | 'pass' | 'none', top };
+    return { cand, rows: rows.sort((a, b) => key(b) - key(a)), eligible, verdict: verdict as 'take' | 'maybe' | 'close' | 'pass' | 'none', top };
+  }
+  /** the "this run" percentile shown on the card: whole rental pool, full HP, no PP, rounded to a whole number */
+  runPercent(mon: Mon, plan: Plan) {
+    const all = this.fullHealthPool(plan), v = this.value(mon, 1, plan);
+    return Math.round(100 * all.filter((x) => x < v).length / Math.max(1, all.length));
+  }
+  private gp = new Map<number, number[]>();
+  /** the "in general" percentile shown on the card (the den's regular foes, whole rental pool), whole number */
+  generalPercent(mon: Mon, plan: Plan) {
+    const c = { allies: 3, humans: plan.humans };
+    let all = this.gp.get(plan.humans);
+    if (!all) { all = this.pool.map((m) => this.generic(m, c)); this.gp.set(plan.humans, all); }
+    const v = this.generic(mon, c);
+    return Math.round(100 * all.filter((x) => x < v).length / Math.max(1, all.length));
+  }
+  private fhp = new Map<string, number[]>();
+  /** every rental's worth at full health under this exact plan (hearts included): what the card's percentile grades are measured against */
+  private fullHealthPool(plan: Plan) {
+    const key = `${(plan.bossAlt && plan.bossAlt.length > 1 ? plan.bossAlt : [plan.boss]).map((b) => b.id).join('+')}|${plan.next?.mon ?? ''}|${plan.next?.type ?? ''}|${plan.legendNext ? 1 : 0}|${plan.allies}|${plan.humans}|${plan.hearts ?? ''}|${plan.fightsLeft ?? ''}`;
+    let got = this.fhp.get(key);
+    if (!got) { got = this.pool.map((m) => this.value(m, 1, plan)); this.fhp.set(key, got); }
+    return got;
   }
   private pv = new Map<string, { id: string; v: number }[]>();
   /** Every rental's worth (full HP and PP) for what is still to come, best first. Cached per plan. */
@@ -586,8 +642,8 @@ export class Advisor {
     const nm = this.mon(plan.next?.mon);
     if (nm && !plan.legendNext) {
       const x = this.matchup(cand, nm), y = this.matchup(cur, nm);
-      if (x - y >= 8) w.push(`and it does better against the next foe (${displayName(nm)})`);
-      else if (y - x >= 8) w.push(`but it does worse against the next foe (${displayName(nm)})`);
+      if (x - y >= 8) w.push(`it does better against the next foe (${displayName(nm)})`);
+      else if (y - x >= 8) w.push(`it does worse against the next foe (${displayName(nm)})`);
     }
     return w;
   }
@@ -681,7 +737,13 @@ export class Advisor {
     // acting twice, the worst case is its two strongest attacks in one turn
     const worst = i.twice ? (threats[0]?.ofCurrent ?? 0) + (threats[1]?.ofCurrent ?? threats[0]?.ofCurrent ?? 0) : threats[0]?.ofCurrent ?? 0;
     // A faint revives at full HP next turn but costs one of the run's hearts; with few left, staying up matters much more.
-    const guardNeed = worst >= 1 ? (hearts <= 1 ? 1.3 : hearts === 2 ? 1 : 0.9) : worst >= 0.6 ? 0.4 : 0.1;
+    // Max Guard protects only the Pokémon that uses it: a spread move hits you either way, but a single-target move only comes at
+    // you some of the time (it picks among your team), so the chance the worst hit is aimed at you scales what the guard saves.
+    const nTeam = 1 + Math.max(0, i.allies);
+    const aimed = (t: { spread: boolean }) => (t.spread ? 1 : 1 / nTeam);
+    const koAim = Math.max(0, ...threats.filter((t) => t.ko).map(aimed));
+    const guardScale = worst >= 1 ? Math.max(koAim, 0.35) : Math.max(0.35, Math.max(0, ...threats.map(aimed)));
+    const guardNeed = guardScale * (worst >= 1 ? (hearts <= 1 ? 1.3 : hearts === 2 ? 1 : 0.9) : worst >= 0.6 ? 0.4 : 0.1);
 
     // the attack that matters most against the boss, so its PP can be kept for that fight
     const bossBest = i.boss && !foe.boss ? this.damaging(i.me).map((mv) => ({ n: mv.name, v: this.attackValue(i.me, mv, i.boss!).v })).sort((a, b) => b.v - a.v)[0] : null;
@@ -712,7 +774,7 @@ export class Advisor {
       if (base.pp <= 0) return { move: n, type: mv.type, cat: mv.cat, power: mv.power, label: n, score: 0, tags: ['no PP left'], out: true, ...base };
       if (mv.cat === 'status') {
         if (maxed) {
-          return { move: n, type: mv.type, cat: 'status', power: 0, label: 'Max Guard', score: guardNeed * bestM, tags: ['blocks attacks this turn'], support: worst >= 1 ? (hearts <= 1 ? 'blocks the hit that would knock you out, and you are on your last heart' : 'blocks the hit that would knock you out') : 'blocks every attack this turn, including Max Moves', ...base };
+          return { move: n, type: mv.type, cat: 'status', power: 0, label: 'Max Guard', score: guardNeed * bestM, tags: ['blocks attacks this turn'], support: worst >= 1 ? (hearts <= 1 ? 'blocks the hit that would knock you out, and you are on your last heart' : 'blocks the hit that would knock you out') : 'blocks attacks aimed at you this turn (your allies are not covered)', ...base };
         }
         const s = supBy.get(n);
         let sc = (s?.k ?? 0.03) * bestN;
