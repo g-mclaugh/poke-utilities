@@ -54,6 +54,20 @@
     return { mons: ids.map((id) => mon(id)).filter((m): m is Mon => !!m), lost };
   });
 
+  // every Pokémon's moves with the PP left: a player with a console sends the game's own numbers; the others are counted by the consoles from the
+  // battle text (Pressure doubles a move aimed at the foe). A swap starts a fresh Pokémon, so the count belongs to the Pokémon it was made for.
+  const teamPP = $derived(donor == null ? {} : ((snap.players?.[String(donor)]?.view?.state as any)?.team_pp ?? {}) as Record<string, { mon: string; spent: Record<string, number> }>);
+  function ppRows(t: (typeof team)[number]) {
+    const m = t.mon; if (!m) return [];
+    const tp = teamPP[String(t.name).toLowerCase()];
+    const spent = tp && tp.mon === m.id ? tp.spent : {};
+    return m.moves.map((n) => {
+      const base = advisor.d.moves[n]?.pp ?? null;
+      const own = t.v?.moves?.find((x: { name?: string; pp?: number | null; max?: number | null }) => x.name === n);
+      const left = own?.pp ?? (base == null ? null : Math.max(0, base - (spent[n] ?? 0)));
+      return { n, left, max: own?.max ?? base };
+    }).filter((r) => r.left != null);
+  }
   // what the console's advice code works out for the chosen player: what each real teammate should do
   let adviceOut = $state<{ best?: number[] | null; chosen?: (number | null)[] | null; cur?: number | null; mates?: { name: string; mon?: string | null; label?: string | null; move?: string | null; tag?: string; why?: string }[] }>({});
   const haveMap = $derived(Array.isArray(sh.map) && sh.map.length >= 3);
@@ -137,6 +151,7 @@
             {@const m = adviceOut.mates?.find((x) => x.name === t.name)}
             {#if m?.label}<p class="dm-note mate">→ {m.label}{#if m.tag} <span>· {m.tag}</span>{/if}</p>{:else if m?.why}<p class="dm-note mate">{m.why}</p>{/if}
           {/if}
+          {#if ppRows(t).length}<div class="pps">{#each ppRows(t) as r (r.n)}<span class:low={r.max && r.left! / r.max <= 0.25} class:zero={r.left === 0}>{r.n} <b>{r.left}{r.max ? '/' + r.max : ''}</b></span>{/each}</div>{/if}
           {#if t.known}<div class="dm-bar" style="margin-top:6px"><i style="width:{Math.round(HP_FRAC[t.hp] * 100)}%;background:{HPCOL[t.hp]}"></i></div>{/if}
         </div>
       {/each}
@@ -159,5 +174,7 @@
   .mem:first-of-type { border-top: 0; }
   .mem.me { background: #1b2540; margin: 0 -8px; padding: 8px; border-radius: 10px; }
   .row { padding: 4px 0; }
+  .pps { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; font-size: 12px; color: var(--mut); margin-top: 6px; }
+  .pps b { color: var(--txt); } .pps .low b { color: #fbbf24; } .pps .zero { opacity: .5; } .pps .zero b { color: #f87171; }
   .mate { margin: 4px 0 0; color: var(--txt); } .mate span { color: var(--mut); }
 </style>
